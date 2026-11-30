@@ -76,7 +76,13 @@ exec::run() {
         return 0
     fi
 
-    [[ ${__quiet__} == true ]] || log::info "RUN ${__info__}"
+    if [[ ${__quiet__} != true ]]; then
+        if [[ -n ${EXEC_LOG_FILE:-} ]]; then
+            printf 'RUN %s\n' "$__info__" >>"$EXEC_LOG_FILE"
+        else
+            log::info "RUN ${__info__}"
+        fi
+    fi
 
     if [[ ${__sudo__} == true ]]; then
         __command__=(sudo "${__command__[@]}")

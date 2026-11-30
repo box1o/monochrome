@@ -231,7 +231,12 @@ configs::_deploy_one() {
             deploy::run "$__user__" "$__dry_run__" gtk-update-icon-cache -f -t "$__target__" || return
         fi
         ;;
-    quickshell) deploy::run "$__user__" "$__dry_run__" bash "$MONO_ROOT/scripts/desktop/snippets.sh" setup || return ;;
+    quickshell)
+        deploy::run "$__user__" "$__dry_run__" bash "$MONO_ROOT/scripts/tools/quickshell.sh" || return
+        deploy::replace "$__user__" "$__dry_run__" "$MONO_ROOT/scripts/mono-session" \
+            "$(user::home "$__user__")/.local/bin/mono-session" u+x || return
+        deploy::run "$__user__" "$__dry_run__" bash "$MONO_ROOT/scripts/desktop/snippets.sh" setup || return
+        ;;
     nautilus) deploy::run "$__user__" "$__dry_run__" bash "$MONO_ROOT/scripts/desktop/files.sh" setup "$MONO_ROOT" || return ;;
     zen) deploy::run "$__user__" "$__dry_run__" bash "$MONO_ROOT/scripts/desktop/browser.sh" zen || return ;;
     applications) deploy::run "$__user__" "$__dry_run__" bash "$MONO_ROOT/scripts/desktop/style.sh" || return ;;

@@ -7,7 +7,7 @@ if [[ -f "${BASH_SOURCE[0]%/*}/../lib/script.sh" ]]; then
     MONO_HELPER_DIR="${BASH_SOURCE[0]%/*}"
 else
     MONO_LIB_DIR="${MONO_LIB_DIR:-${HOME}/.local/lib/mono}"
-    MONO_HELPER_DIR="${HOME}/.local/libexec/mono"
+    MONO_HELPER_DIR="${MONO_HELPER_DIR:-${HOME}/.local/libexec/mono}"
 fi
 
 MONO_LIB_DIR=$(cd -- "$MONO_LIB_DIR" && pwd -P) || return

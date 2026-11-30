@@ -14,3 +14,15 @@ __pycache__/
 
 # Native power-supply build output.
 /ps/build/
+
+# Encrypted server exports are stored and synchronized separately.
+*.tar.gz.age
+.monochrome-backup.*
+/backups/
+
+# Private backup credentials
+rclone.conf
+rclone.conf.old
+
+# Private automatic-backup recovery keys
+*.agekey

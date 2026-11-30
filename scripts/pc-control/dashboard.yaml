@@ -1,0 +1,117 @@
+lab_section:
+  type: grid
+  cards:
+  - type: tile
+    entity: sensor.skidsteer_pc
+    name: lab pc
+    icon: mdi:desktop-tower-monitor
+    color: blue
+    tap_action:
+      action: navigate
+      navigation_path: /dashboard-overview/lab-pc
+    icon_tap_action:
+      action: navigate
+      navigation_path: /dashboard-overview/lab-pc
+  visibility:
+  - condition: state
+    entity: input_select.room
+    state: lab
+detail_view:
+  title: lab pc
+  path: lab-pc
+  subview: true
+  type: sections
+  max_columns: 1
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: skidsteer
+      icon: mdi:desktop-tower-monitor
+    - type: entities
+      show_header_toggle: false
+      entities:
+      - entity: number.skidsteer_laptop_brightness
+        name: laptop brightness
+      - entity: number.skidsteer_monitor_brightness
+        name: monitor brightness
+      - entity: number.skidsteer_pc_volume
+        name: volume
+      - entity: select.skidsteer_power_profile
+        name: power profile
+    - type: grid
+      columns: 3
+      square: false
+      cards:
+      - type: tile
+        entity: script.skidsteer_displays_on
+        name: screens on
+        icon: mdi:monitor
+        color: green
+        hide_state: true
+        tap_action:
+          action: perform-action
+          perform_action: script.skidsteer_displays_on
+        icon_tap_action:
+          action: perform-action
+          perform_action: script.skidsteer_displays_on
+      - type: tile
+        entity: script.skidsteer_displays_off
+        name: screens off
+        icon: mdi:monitor-off
+        color: grey
+        hide_state: true
+        tap_action:
+          action: perform-action
+          perform_action: script.skidsteer_displays_off
+        icon_tap_action:
+          action: perform-action
+          perform_action: script.skidsteer_displays_off
+      - type: tile
+        entity: script.skidsteer_lock
+        name: lock
+        icon: mdi:lock
+        color: blue
+        hide_state: true
+        tap_action:
+          action: perform-action
+          perform_action: script.skidsteer_lock
+        icon_tap_action:
+          action: perform-action
+          perform_action: script.skidsteer_lock
+      - type: tile
+        entity: script.skidsteer_suspend
+        name: sleep
+        icon: mdi:power-sleep
+        color: purple
+        hide_state: true
+        tap_action:
+          action: perform-action
+          perform_action: script.skidsteer_suspend
+        icon_tap_action:
+          action: perform-action
+          perform_action: script.skidsteer_suspend
+      - type: tile
+        entity: script.skidsteer_reboot
+        name: reboot
+        icon: mdi:restart
+        color: amber
+        hide_state: true
+        tap_action:
+          action: perform-action
+          perform_action: script.skidsteer_reboot
+        icon_tap_action:
+          action: perform-action
+          perform_action: script.skidsteer_reboot
+      - type: tile
+        entity: script.skidsteer_shutdown
+        name: shutdown
+        icon: mdi:power
+        color: red
+        hide_state: true
+        tap_action:
+          action: perform-action
+          perform_action: script.skidsteer_shutdown
+        icon_tap_action:
+          action: perform-action
+          perform_action: script.skidsteer_shutdown

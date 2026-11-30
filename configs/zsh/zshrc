@@ -60,3 +60,5 @@ profile::exists starship && eval "$(profile::query starship init zsh)"
 
 alias g='nvim ~/.zshrc'
 alias s='source ~/.zshrc'
+
+source "$MONO_SHELL_HOME/aliases.sh"

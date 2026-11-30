@@ -80,3 +80,5 @@ hl.bind("SUPER + SHIFT + E", hl.dsp.exec_cmd('grim -g "$(slurp)" - | swappy -f -
 
 hl.bind("SUPER + C", hl.dsp.exec_cmd("qs ipc call snippets toggle"))
 hl.bind("SUPER + E", hl.dsp.exec_cmd("qs ipc call dps toggle"))
+
+hl.bind("SUPER + H", hl.dsp.exec_cmd("qs ipc call home toggle"))

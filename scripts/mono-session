@@ -31,8 +31,13 @@ case "$action" in
         if fs::is_file "${XDG_CONFIG_HOME:-$HOME/.config}/mono/appearance/settings.json"; then
             exec::run bash "${HOME}/.local/bin/mono-session" appearance
         fi
-        if fs::is_file "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml" && proc::exists qs; then
-            exec::run qs --no-duplicate --daemonize
+        if fs::is_file "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml"; then
+            quickshell="$HOME/.local/lib/mono-quickshell/bin/quickshell"
+            if fs::is_executable "$quickshell"; then
+                exec::run "$quickshell" --no-duplicate --daemonize
+            else
+                log::error 'Patched QuickShell is missing; run install.sh configs --configs quickshell'
+            fi
         fi
         # Fixed unit names prevent duplicate background services within a login.
         for service in hyprpaper hypridle; do

@@ -15,6 +15,7 @@ import "../../notifications"
 import "../../clipboard"
 import "../../snippets"
 import "../../dps"
+import "../../home"
 
 Item {
     id: view
@@ -75,6 +76,8 @@ Item {
             return soundPage;
         case "snippets":
             return snippetsPage;
+        case "home":
+            return homePage;
         case "dps":
             return dpsPage;
         case "clipboard":
@@ -83,7 +86,7 @@ Item {
             return null;
         }
     }
-    readonly property real contentHeight: currentPage ? currentPage.implicitHeight + 2 * overviewMetrics.padding : overview.implicitHeight
+    readonly property real contentHeight: currentPage ? currentPage.implicitHeight + (navigation.homeOpen ? 0 : 2 * overviewMetrics.padding) : overview.implicitHeight
     readonly property real feedbackWidth: compactFeedback.contentWidth
     readonly property real menuOpacity: Math.max(0, (geometry.progress - 0.7) / 0.3)
     readonly property real clockOpacity: {
@@ -143,8 +146,11 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         width: view.geometry.bodyWidth
         height: view.geometry.bodyHeight
-        bottomLeftRadius: view.geometry.lowerRadius
-        bottomRightRadius: view.geometry.lowerRadius
+        readonly property real lowerRadius: view.navigation.homeOpen
+            ? view.geometry.lowerRadius + (view.tokens.windowRadius - view.style.expandedRadius) * view.geometry.progress
+            : view.geometry.lowerRadius
+        bottomLeftRadius: lowerRadius
+        bottomRightRadius: lowerRadius
         color: view.style.background
         antialiasing: true
         clip: true
@@ -156,7 +162,7 @@ Item {
 
         TapHandler {
             acceptedButtons: Qt.RightButton
-            enabled: !view.navigation.snippetsOpen
+            enabled: !view.navigation.snippetsOpen && !view.navigation.homeOpen
             onTapped: view.clockRequested()
         }
 
@@ -218,6 +224,17 @@ Item {
                 onSoundRequested: view.soundRequested()
                 onWifiRequested: view.wifiRequested()
                 onBluetoothRequested: view.bluetoothRequested()
+            }
+
+            HomeView {
+                id: homePage
+
+                anchors.fill: parent
+                anchors.margins: 0
+                tokens: view.tokens
+                active: view.navigation.homeOpen && view.expanded
+                opacity: view.menuOpacity
+                onCloseRequested: view.closeRequested()
             }
 
             DpsView {

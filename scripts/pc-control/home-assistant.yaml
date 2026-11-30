@@ -1,0 +1,485 @@
+rest:
+- resource: http://127.0.0.1:18790/status
+  headers: &id001
+    Authorization: !secret skidsteer_pc_auth
+  scan_interval: 2
+  timeout: 8
+  sensor:
+  - name: skidsteer pc
+    unique_id: mono_skidsteer_status
+    value_template: '{{ ''online'' if value_json.online else ''offline'' }}'
+    json_attributes:
+    - laptop
+    - monitor
+    - volume
+    - profile
+    - media_status
+    - media_title
+rest_command:
+  skidsteer_pc:
+    url: http://127.0.0.1:18790/action
+    method: POST
+    headers: *id001
+    content_type: application/json
+    payload: '{{ {''action'': command, ''value'': level | default(none)} | to_json
+      }}'
+    timeout: 15
+script:
+  skidsteer_displays_on:
+    alias: pc displays on
+    icon: mdi:monitor
+    mode: single
+    description: Control the skidsteer desktop in lab.
+    sequence:
+    - action: rest_command.skidsteer_pc
+      data:
+        command: displays_on
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: PC command failed
+        error: true
+    - action: homeassistant.update_entity
+      target:
+        entity_id: sensor.skidsteer_pc
+  skidsteer_displays_off:
+    alias: pc displays off
+    icon: mdi:monitor-off
+    mode: single
+    description: Control the skidsteer desktop in lab.
+    sequence:
+    - action: rest_command.skidsteer_pc
+      data:
+        command: displays_off
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: PC command failed
+        error: true
+    - action: homeassistant.update_entity
+      target:
+        entity_id: sensor.skidsteer_pc
+  skidsteer_lock:
+    alias: lock pc
+    icon: mdi:lock
+    mode: single
+    description: Control the skidsteer desktop in lab.
+    sequence:
+    - action: rest_command.skidsteer_pc
+      data:
+        command: lock
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: PC command failed
+        error: true
+    - action: homeassistant.update_entity
+      target:
+        entity_id: sensor.skidsteer_pc
+  skidsteer_reboot:
+    alias: reboot pc
+    icon: mdi:restart
+    mode: single
+    description: Immediately reboot the skidsteer desktop in lab.
+    sequence:
+    - action: rest_command.skidsteer_pc
+      data:
+        command: reboot
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: PC command failed
+        error: true
+    - action: homeassistant.update_entity
+      target:
+        entity_id: sensor.skidsteer_pc
+  skidsteer_shutdown:
+    alias: shutdown pc
+    icon: mdi:power
+    mode: single
+    description: Immediately shutdown the skidsteer desktop in lab.
+    sequence:
+    - action: rest_command.skidsteer_pc
+      data:
+        command: shutdown
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: PC command failed
+        error: true
+    - action: homeassistant.update_entity
+      target:
+        entity_id: sensor.skidsteer_pc
+  skidsteer_suspend:
+    alias: suspend pc
+    icon: mdi:power-sleep
+    mode: single
+    description: Immediately suspend the skidsteer desktop in lab.
+    sequence:
+    - action: rest_command.skidsteer_pc
+      data:
+        command: suspend
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: PC command failed
+        error: true
+    - action: homeassistant.update_entity
+      target:
+        entity_id: sensor.skidsteer_pc
+  skidsteer_power_saver:
+    alias: pc power-saver
+    icon: mdi:speedometer
+    sequence:
+    - action: rest_command.skidsteer_pc
+      data:
+        command: profile
+        level: power-saver
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: Power profile change failed
+        error: true
+    - action: homeassistant.update_entity
+      target:
+        entity_id: sensor.skidsteer_pc
+  skidsteer_balanced:
+    alias: pc balanced
+    icon: mdi:speedometer
+    sequence:
+    - action: rest_command.skidsteer_pc
+      data:
+        command: profile
+        level: balanced
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: Power profile change failed
+        error: true
+    - action: homeassistant.update_entity
+      target:
+        entity_id: sensor.skidsteer_pc
+  skidsteer_performance:
+    alias: pc performance
+    icon: mdi:speedometer
+    sequence:
+    - action: rest_command.skidsteer_pc
+      data:
+        command: profile
+        level: performance
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: Power profile change failed
+        error: true
+    - action: homeassistant.update_entity
+      target:
+        entity_id: sensor.skidsteer_pc
+  skidsteer_media_play:
+    alias: pc play
+    icon: mdi:play
+    mode: single
+    description: Control media playback on skidsteer in lab, not the vk Jarvis speaker.
+      Uses the playerctld active player when available, otherwise the first MPRIS
+      player.
+    sequence:
+    - action: rest_command.skidsteer_pc
+      data:
+        command: media_play
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: PC media command failed; open a compatible player first
+        error: true
+  skidsteer_media_pause:
+    alias: pc pause
+    icon: mdi:pause
+    mode: single
+    description: Control media playback on skidsteer in lab, not the vk Jarvis speaker.
+      Uses the playerctld active player when available, otherwise the first MPRIS
+      player.
+    sequence:
+    - action: rest_command.skidsteer_pc
+      data:
+        command: media_pause
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: PC media command failed; open a compatible player first
+        error: true
+  skidsteer_media_play_pause:
+    alias: pc play pause
+    icon: mdi:play-pause
+    mode: single
+    description: Control media playback on skidsteer in lab, not the vk Jarvis speaker.
+      Uses the playerctld active player when available, otherwise the first MPRIS
+      player.
+    sequence:
+    - action: rest_command.skidsteer_pc
+      data:
+        command: media_play_pause
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: PC media command failed; open a compatible player first
+        error: true
+  skidsteer_media_next:
+    alias: pc next track
+    icon: mdi:skip-next
+    mode: single
+    description: Control media playback on skidsteer in lab, not the vk Jarvis speaker.
+      Uses the playerctld active player when available, otherwise the first MPRIS
+      player.
+    sequence:
+    - action: rest_command.skidsteer_pc
+      data:
+        command: media_next
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: PC media command failed; open a compatible player first
+        error: true
+  skidsteer_media_previous:
+    alias: pc previous track
+    icon: mdi:skip-previous
+    mode: single
+    description: Control media playback on skidsteer in lab, not the vk Jarvis speaker.
+      Uses the playerctld active player when available, otherwise the first MPRIS
+      player.
+    sequence:
+    - action: rest_command.skidsteer_pc
+      data:
+        command: media_previous
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: PC media command failed; open a compatible player first
+        error: true
+  skidsteer_media_stop:
+    alias: pc stop media
+    icon: mdi:stop
+    mode: single
+    description: Control media playback on skidsteer in lab, not the vk Jarvis speaker.
+      Uses the playerctld active player when available, otherwise the first MPRIS
+      player.
+    sequence:
+    - action: rest_command.skidsteer_pc
+      data:
+        command: media_stop
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: PC media command failed; open a compatible player first
+        error: true
+  skidsteer_run_preset:
+    alias: run pc preset
+    icon: mdi:play-circle-outline
+    mode: single
+    description: Launch the selected preset on skidsteer now or after the configured
+      delay. Codex UI prefills the composer; it does not submit. A custom script must
+      be an executable file owned by the desktop user in their home directory.
+    sequence:
+    - variables:
+        delay_seconds: '{% if delay_minutes is defined %}{{ (delay_minutes | float(0)
+          * 60) | int }}{% else %}{% set delays = {''now'':0,''1 minute'':60,''5 minutes'':300,''15
+          minutes'':900,''30 minutes'':1800,''1 hour'':3600,''2 hours'':7200,''4 hours'':14400,''8
+          hours'':28800} %}{{ (states(''input_number.pc_preset_hours'') | float(1)
+          * 3600) | int if is_state(''input_select.pc_preset_delay'',''custom hours'')
+          else delays.get(states(''input_select.pc_preset_delay''),0) }}{% endif %}'
+    - action: rest_command.skidsteer_pc
+      data:
+        command: preset
+        level: '{{ {''name'': preset | default(states(''input_select.pc_preset'')),
+          ''message'': message | default(states(''input_text.pc_preset_message'')
+          if states(''input_text.pc_preset_message'') not in [''unknown'',''unavailable'']
+          else ''''), ''script'': custom_script | default(states(''input_text.pc_preset_script'')),
+          ''delay_seconds'': delay_seconds | int} }}'
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: Preset could not be launched; check script path and desktop availability
+        error: true
+    fields:
+      preset:
+        name: preset
+        selector:
+          select:
+            options:
+            - codex ui
+            - codex cli
+            - custom script
+      message:
+        name: message
+        selector:
+          text:
+            multiline: true
+      delay_minutes:
+        name: delay in minutes
+        selector:
+          number:
+            min: 0
+            max: 10080
+            step: 1
+            mode: box
+      custom_script:
+        name: custom script path
+        selector:
+          text:
+            multiline: false
+  skidsteer_cancel_presets:
+    alias: cancel scheduled pc presets
+    icon: mdi:timer-cancel-outline
+    sequence:
+    - action: rest_command.skidsteer_pc
+      data:
+        command: cancel_presets
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: Could not cancel scheduled presets
+        error: true
+template:
+- number:
+  - name: skidsteer laptop brightness
+    unique_id: mono_skidsteer_laptop
+    icon: mdi:laptop
+    min: 0
+    max: 100
+    step: 5
+    unit_of_measurement: '%'
+    state: '{{ state_attr(''sensor.skidsteer_pc'', ''laptop'') | int(0) }}'
+    availability: '{{ is_state(''sensor.skidsteer_pc'', ''online'') and state_attr(''sensor.skidsteer_pc'',
+      ''laptop'') is not none }}'
+    set_value:
+    - action: rest_command.skidsteer_pc
+      data:
+        command: laptop
+        level: '{{ value }}'
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: PC command failed
+        error: true
+    - action: homeassistant.update_entity
+      target:
+        entity_id: sensor.skidsteer_pc
+    optimistic: true
+  - name: skidsteer monitor brightness
+    unique_id: mono_skidsteer_monitor
+    icon: mdi:monitor
+    min: 0
+    max: 100
+    step: 5
+    unit_of_measurement: '%'
+    state: '{{ state_attr(''sensor.skidsteer_pc'', ''monitor'') | int(0) }}'
+    availability: '{{ is_state(''sensor.skidsteer_pc'', ''online'') and state_attr(''sensor.skidsteer_pc'',
+      ''monitor'') is not none }}'
+    set_value:
+    - action: rest_command.skidsteer_pc
+      data:
+        command: monitor
+        level: '{{ value }}'
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: PC command failed
+        error: true
+    - action: homeassistant.update_entity
+      target:
+        entity_id: sensor.skidsteer_pc
+    optimistic: true
+  - name: skidsteer pc volume
+    unique_id: mono_skidsteer_volume
+    icon: mdi:volume-high
+    min: 0
+    max: 100
+    step: 5
+    unit_of_measurement: '%'
+    state: '{{ state_attr(''sensor.skidsteer_pc'', ''volume'') | int(0) }}'
+    availability: '{{ is_state(''sensor.skidsteer_pc'', ''online'') and state_attr(''sensor.skidsteer_pc'',
+      ''volume'') is not none }}'
+    set_value:
+    - action: rest_command.skidsteer_pc
+      data:
+        command: volume
+        level: '{{ value }}'
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: PC command failed
+        error: true
+    - action: homeassistant.update_entity
+      target:
+        entity_id: sensor.skidsteer_pc
+    optimistic: true
+  select:
+  - name: skidsteer power profile
+    unique_id: mono_skidsteer_profile
+    icon: mdi:speedometer
+    state: '{{ state_attr(''sensor.skidsteer_pc'', ''profile'') }}'
+    options: '{{ [''power-saver'', ''balanced'', ''performance''] }}'
+    availability: '{{ is_state(''sensor.skidsteer_pc'',''online'') and state_attr(''sensor.skidsteer_pc'',''profile'')
+      is not none }}'
+    select_option:
+    - action: rest_command.skidsteer_pc
+      data:
+        command: profile
+        level: '{{ option }}'
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: Power profile change failed
+        error: true
+    - action: homeassistant.update_entity
+      target:
+        entity_id: sensor.skidsteer_pc
+    optimistic: true
+  sensor:
+  - name: skidsteer media
+    unique_id: mono_skidsteer_media
+    icon: mdi:music
+    state: '{{ state_attr(''sensor.skidsteer_pc'',''media_status'') or ''no active
+      player'' }}'
+    attributes:
+      title: '{{ state_attr(''sensor.skidsteer_pc'',''media_title'') or '''' }}'
+input_select:
+  pc_preset:
+    name: preset
+    options:
+    - codex ui
+    - codex cli
+    - custom script
+    icon: mdi:script-text-outline
+  pc_preset_delay:
+    name: run after
+    options:
+    - now
+    - 1 minute
+    - 5 minutes
+    - 15 minutes
+    - 30 minutes
+    - 1 hour
+    - 2 hours
+    - 4 hours
+    - 8 hours
+    - custom hours
+    icon: mdi:timer-outline
+input_text:
+  pc_preset_message:
+    name: message / script argument
+    max: 255
+    icon: mdi:message-text-outline
+  pc_preset_script:
+    name: custom script path
+    max: 255
+    icon: mdi:file-code-outline
+input_number:
+  pc_preset_hours:
+    name: custom delay
+    min: 0.25
+    max: 168
+    step: 0.25
+    initial: 1
+    unit_of_measurement: h
+    mode: box
+    icon: mdi:timer-outline

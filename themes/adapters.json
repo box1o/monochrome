@@ -37,5 +37,6 @@
   "buds.json": "applications/buds/colors.json",
   "chromium.json": "applications/chromium/manifest.json",
   "editor.xml": "applications/gtksourceview/mono.xml",
-  "teams.css": "applications/teams/mono.css"
+  "teams.css": "applications/teams/mono.css",
+  "home.yaml": "applications/homeassistant/mono.yaml"
 }

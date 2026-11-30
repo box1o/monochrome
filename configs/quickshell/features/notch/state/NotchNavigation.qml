@@ -6,7 +6,8 @@ QtObject {
     readonly property bool calendarOpen: page === "calendar"
     readonly property bool snippetsOpen: page === "snippets"
     readonly property bool dpsOpen: page === "dps"
-    readonly property bool widePage: snippetsOpen || dpsOpen
+    readonly property bool homeOpen: page === "home"
+    readonly property bool widePage: snippetsOpen || dpsOpen || homeOpen
     readonly property bool clipboardOpen: page === "clipboard"
     readonly property bool launcherOpen: page === "launcher"
     readonly property bool wifiOpen: page === "wifi"

@@ -2,28 +2,30 @@
 :root,
 :root[lwt-sidebar] {
     color-scheme: dark !important;
+    --zen-element-separation: 0px !important;
+    --zen-appcontent-border: 0px !important;
     --zen-primary-color: #{{colors.accent}} !important;
     --zen-colors-primary: #{{colors.surface}} !important;
     --zen-colors-secondary: #{{colors.surface_bright}} !important;
-    --zen-colors-tertiary: #{{colors.background}} !important;
+    --zen-colors-tertiary: transparent !important;
     --zen-colors-border: #{{colors.surface_bright}} !important;
     --zen-colors-input-bg: #{{colors.surface}} !important;
-    --zen-main-browser-background: #{{colors.background}} !important;
-    --zen-main-browser-background-toolbar: #{{colors.background}} !important;
+    --zen-main-browser-background: transparent !important;
+    --zen-main-browser-background-toolbar: transparent !important;
     --zen-dialog-background: #{{colors.surface}} !important;
     --zen-colors-hover-bg: #{{colors.surface_bright}} !important;
     --zen-colors-text: #{{colors.foreground}} !important;
     --zen-colors-text-muted: #{{colors.muted}} !important;
-    --toolbar-bgcolor: #{{colors.background}} !important;
+    --toolbar-bgcolor: transparent !important;
     --toolbar-color: #{{colors.foreground}} !important;
     --toolbar-field-background-color: #{{colors.surface}} !important;
     --toolbar-field-color: #{{colors.foreground}} !important;
     --toolbar-field-focus-background-color: #{{colors.surface}} !important;
     --toolbar-field-focus-color: #{{colors.foreground}} !important;
     --toolbar-field-focus-border-color: #{{colors.border}} !important;
-    --lwt-accent-color: #{{colors.background}} !important;
+    --lwt-accent-color: transparent !important;
     --lwt-text-color: #{{colors.foreground}} !important;
-    --lwt-sidebar-background-color: #{{colors.background}} !important;
+    --lwt-sidebar-background-color: transparent !important;
     --lwt-sidebar-text-color: #{{colors.foreground}} !important;
     --tab-selected-bgcolor: #{{colors.surface_bright}} !important;
     --tab-selected-textcolor: #{{colors.foreground}} !important;
@@ -53,8 +55,13 @@
 #browser,
 #zen-main-app-wrapper,
 #navigator-toolbox {
-    background: #{{colors.background}} !important;
+    background: transparent !important;
     color: #{{colors.foreground}} !important;
+}
+
+/* Keep a single sidebar while bookmarks are open. */
+:root:has(#sidebar-box[sidebarcommand="viewBookmarksSidebar"]:not([hidden])) #navigator-toolbox {
+    display: none !important;
 }
 
 #urlbar-background,

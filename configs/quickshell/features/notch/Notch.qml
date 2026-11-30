@@ -183,6 +183,21 @@ ShellWindow {
     }
 
     IpcHandler {
+        target: "home"
+
+        function toggle(): void {
+            if (notch.expanded && navigationModel.homeOpen)
+                state.close();
+            else
+                notch.openMenu("home");
+        }
+
+        function open(): void {
+            notch.openMenu("home");
+        }
+    }
+
+    IpcHandler {
         target: "snippets"
         function toggle(): void {
             if (notch.expanded && navigationModel.snippetsOpen)
@@ -354,10 +369,10 @@ ShellWindow {
         id: layout
         style: notch.style
         tokens: notch.tokens
-        preferredWidth: notch.style.expandedWidth * (navigationModel.dpsOpen ? 1.12 : navigationModel.widePage ? 1.5 : 1)
+        preferredWidth: navigationModel.homeOpen ? notch.tokens.px(1120) : notch.style.expandedWidth * (navigationModel.dpsOpen ? 1.12 : navigationModel.widePage ? 1.5 : 1)
         availableWidth: notch.screen ? notch.screen.width : style.expandedWidth + 2 * style.shoulder
         availableHeight: notch.screen ? notch.screen.height : style.expandedHeight
-        maximumHeight: navigationModel.widePage ? Math.max(notch.tokens.px(600), style.expandedHeight) : Math.max(style.expandedHeight, view.overviewHeight)
+        maximumHeight: navigationModel.homeOpen ? notch.tokens.px(920) : navigationModel.widePage ? Math.max(notch.tokens.px(600), style.expandedHeight) : Math.max(style.expandedHeight, view.overviewHeight)
         contentHeight: view.contentHeight
         contentWidth: view.feedbackWidth
         expanded: state.expanded

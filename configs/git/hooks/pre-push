@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+updates=$(cat)
+
+# Preserve repository-specific checks when using this global hook.
+local_hook=$(git rev-parse --git-common-dir)/hooks/pre-push
+if [[ -x $local_hook && ! $local_hook -ef ${BASH_SOURCE[0]} ]]; then
+    "$local_hook" "$@" <<<"$updates"
+fi
+
+while read -r local_ref local_oid remote_ref remote_oid; do
+    [[ $remote_ref == refs/heads/main ]] || continue
+    if ! { exec 3<>/dev/tty; } 2>/dev/null; then
+        printf '%s\n' 'Push to main cancelled: interactive confirmation required.' >&2
+        exit 1
+    fi
+    printf 'Pushing to main on %s. Type "confirm main" to continue: ' "${1:-remote}" >&3
+    IFS= read -r answer <&3 || answer=''
+    exec 3>&-
+    if [[ $answer != 'confirm main' ]]; then
+        printf '%s\n' 'Push to main cancelled.' >&2
+        exit 1
+    fi
+    break
+done <<<"$updates"

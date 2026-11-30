@@ -2,6 +2,7 @@
 import QtQuick
 
 QtObject {
+    readonly property real windowRadius: {{geometry.radius}}
     readonly property real scale: {{quickshell.scale}}
 
     readonly property color background: "#{{colors.background}}"

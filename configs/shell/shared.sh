@@ -251,3 +251,8 @@ ssd() {
     cd "$HOME/work/mgw/ugw/repo" || return
     profile::run bash --rcfile "${XDG_CONFIG_HOME:-$HOME/.config}/mono/shell/mgw.bashrc"
 }
+
+
+EMSDK_QUIET=1 source "$HOME/emsdk/emsdk_env.sh" >/dev/null 2>&1
+
+source "$MONO_SHELL_HOME/aliases.sh"

@@ -287,3 +287,14 @@ menu::spin() {
 
     gum spin "${__arguments__[@]}" -- "$@"
 }
+
+# Select multiple items with Space and confirm with Enter.
+menu::multi() {
+    local prompt=${1:-'Choose items'}
+    shift || true
+    (($#)) || return 2
+    menu::_require_gum || return
+    gum choose --no-limit --header "$prompt" --cursor '● ' \
+        --header.foreground "$MENU_MUTED" --cursor.foreground "$MENU_ACCENT" \
+        --selected.foreground "$MENU_ACCENT" "$@"
+}

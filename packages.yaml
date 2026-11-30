@@ -1,6 +1,21 @@
 distribution: arch
 
 packages:
+  backup:
+    - age
+    - rclone
+    - gum
+    - jq
+
+  server:
+    - rclone
+    - gum
+    - docker
+    - docker-compose
+    - age
+    - curl
+    - jq
+
   default:
     - base-devel
     - cmake
@@ -46,6 +61,9 @@ packages:
     - hyprland
     - ly
     - quickshell
+    - ninja
+    - qt6-webengine
+    - qt6-shadertools
     - hyprpaper
     - hypridle
     - hyprlock

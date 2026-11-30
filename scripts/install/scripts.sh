@@ -29,17 +29,20 @@ scripts::deploy() {
     done
 
     # Helpers keep their relative paths and stay separate from public commands.
-    for name in audio bluetooth capture desktop network vpn tools freecad d-support; do
+    for name in audio bluetooth capture desktop network vpn tools freecad d-support server backup; do
         source="${MONO_ROOT}/scripts/$name"
 
         fs::is_dir "$source" || continue
         deploy::replace "$target_user" "$dry_run" "$source" "$home/.local/libexec/mono/$name" || return
     done
 
+    deploy::replace "$target_user" "$dry_run" "${MONO_ROOT}/configs/server" "$home/.local/libexec/mono/server/templates" || return
+
     # Remove only the obsolete project-owned Python runtime after migration.
     deploy::run "$target_user" "$dry_run" fs::remove_tree "$home/.local/libexec/mono/python" || return
 
     mps::deploy "$target_user" "$dry_run" "$home" || return
+    pc_control::deploy "$target_user" "$dry_run" "$home" || return
 
     log::info "Processed $count public commands and their helper folders for $target_user"
 }
