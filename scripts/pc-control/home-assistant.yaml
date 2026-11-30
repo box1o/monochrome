@@ -15,6 +15,7 @@ rest:
     - profile
     - media_status
     - media_title
+    - applications
 rest_command:
   skidsteer_pc:
     url: http://127.0.0.1:18790/action
@@ -25,6 +26,25 @@ rest_command:
       }}'
     timeout: 15
 script:
+  skidsteer_close_application:
+    alias: close pc application
+    icon: mdi:close
+    mode: single
+    description: Request a normal close of the selected running application on skidsteer.
+      Unsaved-work prompts may keep its windows open. Does not force-kill processes.
+    sequence:
+    - action: rest_command.skidsteer_pc
+      data:
+        command: close_app
+        level: "{{ states('select.skidsteer_application') }}"
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: Application could not be closed; refresh the running application list
+        error: true
+    - action: homeassistant.update_entity
+      target:
+        entity_id: sensor.skidsteer_pc
   skidsteer_displays_on:
     alias: pc displays on
     icon: mdi:monitor
@@ -413,6 +433,16 @@ template:
         entity_id: sensor.skidsteer_pc
     optimistic: true
   select:
+  - name: skidsteer application
+    unique_id: mono_skidsteer_application
+    icon: mdi:application-outline
+    options: "{{ ['select an application'] + (state_attr('sensor.skidsteer_pc', 'applications') or []) }}"
+    state: "{{ this.state if this.state in (state_attr('sensor.skidsteer_pc', 'applications') or []) else 'select an application' }}"
+    availability: "{{ is_state('sensor.skidsteer_pc', 'online') and state_attr('sensor.skidsteer_pc', 'applications') is not none }}"
+    optimistic: true
+    select_option:
+    - variables:
+        selected_application: '{{ option }}'
   - name: skidsteer power profile
     unique_id: mono_skidsteer_profile
     icon: mdi:speedometer

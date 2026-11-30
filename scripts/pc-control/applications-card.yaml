@@ -1,0 +1,13 @@
+type: entities
+title: applications
+show_header_toggle: false
+entities:
+  - entity: select.skidsteer_application
+    name: application
+  - type: button
+    name: close application
+    icon: mdi:close
+    action_name: ×
+    tap_action:
+      action: perform-action
+      perform_action: script.skidsteer_close_application

@@ -30,3 +30,6 @@ Add `media-presets-card.yaml` as a manual card in the PC detail subview. The pre
 Run after offers now, 1/5/15/30 minutes, 1/2/4/8 hours and custom hours (up to seven days). These are transient systemd user timers: they do not wake a suspended computer and do not survive reboot. An overdue timer runs after resume. Cancel scheduled stops pending PC preset timers, not commands already running. Graphical presets need a logged-in graphical session.
 
 The mono-playerctld service starts with the controller to track the active MPRIS player. Browser media must expose MPRIS; track skipping also depends on player support. Live state and track metadata are read every two seconds. Configuration and read-only state have been checked; playback and preset execution remain untested at the owner's request.
+
+
+`applications-card.yaml` adds a standard application selector and × close button to the PC detail view. The selector refreshes from Hyprland's mapped windows. Only application classes are published, not window/document titles. Close rechecks the live list, validates window addresses and sends Hyprland's graceful window-close request to each matching window. It never sends SIGKILL. Apps may remain running in the tray or display unsaved-work prompts. This control is not automatically exposed to voice assistants.

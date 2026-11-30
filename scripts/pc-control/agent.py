@@ -4,6 +4,7 @@ import argparse
 import hmac
 import json
 import os
+import re
 import secrets
 import subprocess
 import threading
@@ -34,6 +35,39 @@ class Controller:
         signature = max(sockets, key=lambda p: p.stat().st_mtime).parent.name
         return run("hyprctl", "-i", signature, *args)
 
+    def windows(self):
+        clients = json.loads(self.desktop("-j", "clients"))
+        if not isinstance(clients, list):
+            raise ValueError("Invalid desktop window list")
+        return [
+            window for window in clients
+            if isinstance(window, dict) and isinstance(window.get("class"), str) and window["class"]
+            and window.get("mapped", True)
+            and isinstance(window.get("address"), str)
+            and re.fullmatch(r"0x[0-9a-fA-F]+", window["address"])
+        ]
+
+    def applications(self):
+        # Publish app classes only, never document or browser window titles.
+        return sorted({window["class"].lower() for window in self.windows()})
+
+    def close_application(self, application):
+        if not isinstance(application, str) or not application:
+            raise ValueError("Select a running application")
+        windows = [w for w in self.windows() if w["class"].lower() == application]
+        if not windows:
+            raise ValueError("Application is no longer running")
+        for window in windows:
+            # The selector contains only a live, validated hexadecimal address.
+            selector = "address:" + window["address"]
+            result = self.desktop(
+                "eval", 'hl.dispatch(hl.dsp.window.close({ window = "' + selector + '" }))'
+            )
+            if "error" in result.lower():
+                raise ValueError("Window close request failed")
+        self.updated = 0
+        return {"ok": True, "requested_windows": len(windows)}
+
     def status(self):
         if time.monotonic() - self.updated > 1:
             data = {"online": True}
@@ -58,12 +92,13 @@ class Controller:
                     ),
                 ),
                 ("profile", lambda: run("powerprofilesctl", "get")),
+                ("applications", self.applications),
                 ("media_status", lambda: run("playerctl", "--player=playerctld,%any", "status")),
                 ("media_title", lambda: run("playerctl", "--player=playerctld,%any", "metadata", "--format", "{{artist}} — {{title}}")),
             ):
                 try:
                     data[name] = read()
-                except (ValueError, OSError, subprocess.SubprocessError):
+                except (ValueError, TypeError, OSError, subprocess.SubprocessError):
                     data[name] = None
             self.cache, self.updated = data, time.monotonic()
         return self.cache
@@ -77,7 +112,9 @@ class Controller:
             "media_previous": "previous",
             "media_stop": "stop",
         }
-        if action == "preset":
+        if action == "close_app":
+            return self.close_application(value)
+        elif action == "preset":
             if not isinstance(value, dict):
                 raise ValueError("Expected preset settings")
             name = value.get("name")
