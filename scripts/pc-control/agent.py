@@ -26,6 +26,28 @@ class Controller:
         self.lock = threading.Lock()
         self.cache = {}
         self.updated = 0
+        self.monitor_value = None
+        self.monitor_updated = 0
+        self.monitor_lock = threading.Lock()
+
+    def monitor_brightness(self):
+        # DDC discovery is expensive and may stall on sleeping displays. Never
+        # make dashboard status or other controls wait for that hardware probe.
+        if time.monotonic() - self.monitor_updated > 120:
+            if self.monitor_lock.acquire(blocking=False):
+                self.monitor_updated = time.monotonic()
+                threading.Thread(target=self._read_monitor, daemon=True).start()
+        return self.monitor_value
+
+    def _read_monitor(self):
+        try:
+            self.monitor_value = int(run("ddcutil", "getvcp", "10", "--brief").split()[-2])
+        except (ValueError, TypeError, OSError, subprocess.SubprocessError):
+            # Keep the last known value and back off when the display is asleep.
+            pass
+        finally:
+            self.monitor_updated = time.monotonic()
+            self.monitor_lock.release()
 
     def desktop(self, *args):
         # A lingering service starts before the compositor and survives relogin.
@@ -69,7 +91,7 @@ class Controller:
         return {"ok": True, "requested_windows": len(windows)}
 
     def status(self):
-        if time.monotonic() - self.updated > 1:
+        if time.monotonic() - self.updated > 5:
             data = {"online": True}
             for name, read in (
                 (
@@ -78,7 +100,7 @@ class Controller:
                 ),
                 (
                     "monitor",
-                    lambda: int(run("ddcutil", "getvcp", "10", "--brief").split()[-2]),
+                    self.monitor_brightness,
                 ),
                 (
                     "volume",
@@ -171,7 +193,10 @@ class Controller:
             if action == "laptop":
                 run("brightnessctl", "set", level + "%")
             elif action == "monitor":
-                run("ddcutil", "setvcp", "10", level)
+                with self.monitor_lock:
+                    run("ddcutil", "setvcp", "10", level)
+                    self.monitor_value = round(value)
+                    self.monitor_updated = time.monotonic()
             else:
                 run("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", level + "%")
         elif action in ("displays_on", "displays_off"):

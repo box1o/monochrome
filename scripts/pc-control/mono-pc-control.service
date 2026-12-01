@@ -12,6 +12,8 @@ TimeoutStopSec=5
 NoNewPrivileges=yes
 RestrictSUIDSGID=yes
 UMask=0077
+Nice=10
+IOSchedulingClass=idle
 
 [Install]
 WantedBy=default.target
