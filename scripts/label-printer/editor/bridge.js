@@ -10,7 +10,7 @@
   }
   byId('preset').add(new Option('custom cartridge','custom'));
   byId('preset').value = '12,30';
-  let busy = false, saveTimer, currentRequest = 0, pending, phase;
+  let busy = false, saveTimer, currentRequest = 0, pending, phase, renderTimer, lastLayout, ready=false;
   try{const margin=Number(localStorage.getItem('mono-label-margin'));if(localStorage.getItem('mono-label-margin')!==null&&margin>=0&&margin<=3)byId('printMargin').value=margin;}catch{}
   byId('printMargin').addEventListener('change',()=>{try{localStorage.setItem('mono-label-margin',byId('printMargin').value);}catch{}});
   const message = text => { byId('status').textContent = text; };
@@ -38,10 +38,20 @@
     if (byId('preset').value !== 'custom') resize(...byId('preset').value.split(',').map(Number));
   });
   for (const id of ['widthMm','lengthMm']) byId(id).addEventListener('change', () => resize(Number(byId('widthMm').value),Number(byId('lengthMm').value)));
+  function scheduleRender(){
+    if(!ready)return;
+    const key=JSON.stringify(editor.getDocument())+byId('printMargin').value;
+    if(key===lastLayout)return;
+    lastLayout=key;editor.setRenderedLabel(null);clearTimeout(renderTimer);
+    renderTimer=setTimeout(()=>{if(busy){lastLayout=null;scheduleRender();return;}request(true,true);},650);
+  }
+  window.addEventListener('artwork-loaded',()=>{lastLayout=null;scheduleRender();});
+  byId('printMargin').addEventListener('change',scheduleRender);
   window.addEventListener('layout-changed', () => {
+    scheduleRender();
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
-      try { localStorage.setItem(draftKey,JSON.stringify(editor.getDocument())); } catch { /* Export remains available if storage is full. */ }
+      try { localStorage.setItem(draftKey,JSON.stringify({...editor.getDocument(),editor:{margin:Number(byId('printMargin').value)}})); } catch { /* Export remains available if storage is full. */ }
     }, 400);
   });
   byId('uploadImage').onclick = () => byId('imageFile').click();
@@ -53,8 +63,8 @@
     const image=await createImageBitmap(blob);
     const scale=Math.min(1,512/Math.max(image.width,image.height));
     const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
-    const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);image.close();
-    const fit=Math.min(1,(Number(byId('widthInput').value)-16)/canvas.width,(Number(byId('heightInput').value)-16)/canvas.height);
+    const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0,canvas.width,canvas.height);image.close();
+    const fit=Math.min(1,(Number(byId('widthInput').value)-16)/canvas.width,Math.min(64,Number(byId('heightInput').value)-16)/canvas.height);
     editor.addImage(canvas.toDataURL('image/png'),Math.max(1,Math.round(canvas.width*fit)),Math.max(1,Math.round(canvas.height*fit)));
     message('Artwork added. Drag to position; resize and rotate in properties.');
   }
@@ -73,7 +83,7 @@
   }
   byId('editText').onclick = () => editor.editText();
   byId('centerSelected').onclick = () => {try {editor.centerSelected(); message('Element centered on label.');} catch(error){message(error.message);}};
-  byId('saveLayout').onclick = () => download('label-layout.json',JSON.stringify(editor.getDocument(),null,2));
+  byId('saveLayout').onclick = () => download('label-layout.json',JSON.stringify({...editor.getDocument(),editor:{margin:Number(byId('printMargin').value)}},null,2));
   byId('openLayout').onclick = () => byId('layoutFile').click();
   byId('layoutFile').onchange = async event => {
     try {
@@ -81,11 +91,12 @@
       if(file.size>1024*1024)throw Error('Layout must be smaller than 1 MB.');
       const doc=JSON.parse(await file.text());
       if(!doc.data || !Array.isArray(doc.data.payload))throw Error('Invalid label layout.');
+      if(Number.isFinite(doc.editor?.margin)&&doc.editor.margin>=0&&doc.editor.margin<=3)byId('printMargin').value=doc.editor.margin;
       editor.loadDocument(doc); syncSize(); message('Layout loaded.');
     } catch(error) {message(error.message);}
     event.target.value='';
   };
-  function request(preview) {
+  function request(preview,automatic=false) {
     if(busy)return;
     try {
       const data=editor.getPrintDocument().data;
@@ -93,7 +104,7 @@
       data.copies=Number(byId('copies').value); data.density=Number(byId('densityInput').value); data.paper_type='gap'; data.preview=true;
       const margin=Number(byId('printMargin').value)*8;
       window.LabelGeometry.fit(data.width,data.height,margin);
-      pending={preview,margin,copies:data.copies,density:data.density};phase='render';
+      pending={preview,automatic,rotation:data.rotate||0,layout:lastLayout,margin,copies:data.copies,density:data.density};phase='render';
       busy=true; byId('print').disabled=byId('preview').disabled=true;
       message(preview?'Rendering exact print preview…':'Printing…');
       parent.postMessage({type:'mono-label-request',id:++currentRequest,data},location.origin);
@@ -119,8 +130,18 @@
       const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
       const fit=window.LabelGeometry.fit(canvas.width,canvas.height,pending.margin);
       const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,fit.x,fit.y,fit.width,fit.height);
+      // Produce the same explicit 1-bit pixels for canvas, preview and printer.
+      const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+      for(let i=0;i<pixels.data.length;i+=4){const level=.2126*pixels.data[i]+.7152*pixels.data[i+1]+.0722*pixels.data[i+2];const value=level>=160?255:0;pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=value;pixels.data[i+3]=255;}
+      ctx.putImageData(pixels,0,0);
       const raster=canvas.toDataURL('image/png');
-      if(pending.preview){byId('previewImage').src=raster;byId('previewDialog').showModal();finish();message('Preview includes the print margin — no label printed.');}
+      const upright=document.createElement('canvas');
+      const rotated=pending.rotation===90||pending.rotation===270;
+      upright.width=rotated?canvas.height:canvas.width;upright.height=rotated?canvas.width:canvas.height;
+      const drawing=upright.getContext('2d');drawing.translate(upright.width/2,upright.height/2);drawing.rotate(-pending.rotation*Math.PI/180);drawing.drawImage(canvas,-canvas.width/2,-canvas.height/2);
+      if(pending.layout===lastLayout)editor.setRenderedLabel(upright);
+      if(pending.preview){if(!pending.automatic){byId('previewImage').src=raster;byId('previewDialog').showModal();}finish();message('Canvas matches the print preview.');}
+
       else{
         phase='print';message('Printing fitted label…');
         parent.postMessage({type:'mono-label-request',id:++currentRequest,data:{width:canvas.width,height:canvas.height,rotate:0,copies:pending.copies,density:pending.density,paper_type:'gap',preview:false,payload:[{type:'dlimg',url:raster,x:0,y:0,xsize:canvas.width,ysize:canvas.height,mode:'stretch'}]}},location.origin);
@@ -130,9 +151,10 @@
   });
   try {
     const saved=localStorage.getItem(draftKey);
-    if(saved)editor.loadDocument(JSON.parse(saved));
+    if(saved){const doc=JSON.parse(saved);if(Number.isFinite(doc.editor?.margin)&&doc.editor.margin>=0&&doc.editor.margin<=3)byId('printMargin').value=doc.editor.margin;editor.loadDocument(doc);}
     else editor.loadDocument({action:'marklife.print',data:{width:240,height:96,rotate:90,density:2,payload:[{type:'text_fit',value:'home assistant',font:'ppb.ttf',x:8,y:8,width:224,height:80,align:'center',valign:'middle',size:28,min_size:10}]}});
   } catch { message('Could not restore the previous draft.'); }
   syncSize();
+  ready=true;scheduleRender();
   parent.postMessage({type:'mono-label-ready'},location.origin);
 })();

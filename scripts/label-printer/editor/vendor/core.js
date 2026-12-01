@@ -18,6 +18,7 @@ let deviceH = PROFILE.canvas.defaultHeight || 240;
 let canvasW = deviceW, canvasH = deviceH;
 let viewScale = 1;
 let panX = 0, panY = 0;
+let renderedLabel=null;
 let dragging = null; // {type:'move'|'pan'|'resize', ...}
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
@@ -119,7 +120,7 @@ function loadMdiIcon(name) {
     .then(r => r.ok ? r.text() : '')
     .then(text => {
       const m = text.match(/<path[^>]*\bd="([^"]+)"/);
-      if (m) { mdiPathCache[key] = m[1]; drawCanvas(); }
+      if (m) { mdiPathCache[key] = m[1]; drawCanvas(); window.dispatchEvent(new Event('artwork-loaded')); }
     }).catch(() => { });
 }
 
@@ -323,19 +324,11 @@ function drawCanvas() {
   ctx.scale(viewScale, viewScale);
   const bg=document.getElementById('bgSelect').value;
   const fit=printFit();
-  // Only the area that receives the drawing is white. The surrounding margin
-  // stays part of the dark workspace, not a misleading extra drawing surface.
+  ctx.fillStyle=resolveColor(bg);ctx.fillRect(0,0,canvasW,canvasH);
+  if(renderedLabel)ctx.drawImage(renderedLabel,0,0,canvasW,canvasH);
   ctx.save();ctx.translate(fit.x,fit.y);ctx.scale(fit.scale,fit.scale);
   ctx.beginPath();ctx.rect(0,0,canvasW,canvasH);ctx.clip();
-  ctx.fillStyle=resolveColor(bg);ctx.fillRect(0,0,canvasW,canvasH);
-  ctx.strokeStyle=bg==='black'?'#333':'#e1e1e1';ctx.lineWidth=.3;
-  for(let x=0;x<=canvasW;x+=8){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,canvasH);ctx.stroke();}
-  for(let y=0;y<=canvasH;y+=8){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(canvasW,y);ctx.stroke();}
-  elements.forEach(el => {
-    if (!el.props.visible) { ctx.globalAlpha = 0.3; }
-    drawElement(el);
-    ctx.globalAlpha = 1;
-  });
+  if(!renderedLabel)elements.forEach(el=>{if(el.props.visible!==false)drawElement(el);});
   if (selectedId) {
     const sel = elements.find(e => e.id === selectedId);
     if (sel) {
@@ -367,7 +360,7 @@ function drawCanvas() {
   ctx.restore();
   ctx.restore();
   const note=document.querySelector('.canvas-note');
-  if(note)note.textContent=`white area: ${(fit.width/8).toFixed(1)} × ${(fit.height/8).toFixed(1)} mm printable · sticker: ${canvasW/8} × ${canvasH/8} mm`;
+  if(note)note.textContent=`${canvasW/8} × ${canvasH/8} mm sticker · ${Number(document.getElementById('printMargin')?.value)||0} mm print margin${renderedLabel?' · exact render':''}`;
 }
 
 function drawFittedText(target,p) {
@@ -509,7 +502,7 @@ function drawElement(el) {
         const w=p.mode==='stretch'?p.xsize:Math.round(off.width*scale),h=p.mode==='stretch'?p.ysize:Math.round(off.height*scale);
         ctx.save();ctx.beginPath();ctx.rect(p.x,p.y,p.xsize,p.ysize);ctx.clip();ctx.drawImage(off,p.x+Math.floor((p.xsize-w)/2),p.y+Math.floor((p.ysize-h)/2),w,h);ctx.restore();
       } else {
-        if(p.url&&!image){const img=new Image();imageCache[p.url]=img;img.onload=drawCanvas;img.onerror=()=>{img.failed=true;};img.src=p.url;}
+        if(p.url&&!image){const img=new Image();imageCache[p.url]=img;img.onload=()=>{drawCanvas();window.dispatchEvent(new Event('artwork-loaded'));};img.onerror=()=>{img.failed=true;};img.src=p.url;}
         ctx.strokeStyle='#888';ctx.strokeRect(p.x,p.y,p.xsize,p.ysize);
       }
       break;
@@ -698,8 +691,8 @@ function cornerResizeXYWH(sp, handle, dx, dy, w, h, minW = 8, minH = 8) {
   if (handle.includes('t')) y1 += dy;
   if (handle.includes('b')) y2 += dy;
   return {
-    x: Math.round(x1),
-    y: Math.round(y1),
+    x: Math.round(handle.includes('l')?Math.min(x1,x2-minW):x1),
+    y: Math.round(handle.includes('t')?Math.min(y1,y2-minH):y1),
     w: Math.max(minW, Math.round(x2 - x1)),
     h: Math.max(minH, Math.round(y2 - y1)),
   };
@@ -1293,6 +1286,7 @@ function renderYaml(force = false) {
 
   // Expose for inline HTML handlers (element list / toolbar fallbacks)
   window.labelEditor = {
+    setRenderedLabel: image=>{renderedLabel=image;drawCanvas();},
     editText: () => {
       let el = elements.find(el => el.id === selectedId && ['text','text_fit','new_multiline'].includes(el.type));
       el ||= elements.find(el => ['text','text_fit','new_multiline'].includes(el.type));
@@ -1307,7 +1301,7 @@ function renderYaml(force = false) {
         const el=elements.filter(e=>e.props.visible!==false)[index];
         if(!el)return item;
         const bb=getBBox(el);
-        if(![bb.x,bb.y,bb.w,bb.h].every(Number.isFinite)||bb.w<=0||bb.h<=0)throw Error('Element has invalid dimensions.');
+        if(![bb.x,bb.y,bb.w,bb.h].every(Number.isFinite)||bb.w<=0||bb.h<=0||bb.w>4096||bb.h>4096)throw Error('Element has invalid dimensions.');
         // Oversized layout boxes are valid: the final label raster clips at its edges.
         // Do not reject visible ink because invisible padding extends outside the label.
         if(item.type==='dlimg'&&(!imageCache[item.url]?.naturalWidth))throw Error('Image is still loading or unavailable.');
