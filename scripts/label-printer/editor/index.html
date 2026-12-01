@@ -5,8 +5,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>labels</title>
-  <link rel="stylesheet" href="vendor/editor.css?v=7">
-  <link rel="stylesheet" href="theme.css?v=7">
+  <link rel="stylesheet" href="vendor/editor.css?v=9">
+  <link rel="stylesheet" href="theme.css?v=9">
 </head>
 
 <body>
@@ -40,8 +40,8 @@
   </div>
 
   <div class="actions">
-    <button id="editText"><img class="ui-icon" src="icons/text-box-edit-outline.svg" alt="">edit text</button><button id="uploadImage"><img class="ui-icon" src="icons/image-plus.svg" alt="">upload image</button><input type="file" id="imageFile" accept="image/png,image/jpeg,image/webp" hidden>
-    <button id="centerSelected"><img class="ui-icon" src="icons/format-align-center.svg" alt="">center selected</button><button id="saveLayout"><img class="ui-icon" src="icons/content-save-outline.svg" alt="">save layout</button><button id="openLayout"><img class="ui-icon" src="icons/folder-open-outline.svg" alt="">open layout</button><input type="file" id="layoutFile" accept="application/json,.json" hidden>
+    <button id="editText"><img class="ui-icon" src="icons/text-box-edit-outline.svg" alt="">edit text</button><button id="uploadImage"><img class="ui-icon" src="icons/image-plus.svg" alt="">upload image</button><input type="file" id="imageFile" accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg" hidden>
+    <button id="pasteSvg"><img class="ui-icon" src="icons/shape-outline.svg" alt="">paste SVG</button><button id="centerSelected"><img class="ui-icon" src="icons/format-align-center.svg" alt="">center selected</button><button id="saveLayout"><img class="ui-icon" src="icons/content-save-outline.svg" alt="">save layout</button><button id="openLayout"><img class="ui-icon" src="icons/folder-open-outline.svg" alt="">open layout</button><input type="file" id="layoutFile" accept="application/json,.json" hidden>
     <label for="copies">copies</label><input id="copies" type="number" min="1" max="20" value="1">
     <button id="preview"><img class="ui-icon" src="icons/eye-outline.svg" alt="">preview</button><button id="print"><img class="ui-icon" src="icons/printer-outline.svg" alt="">print label</button><span id="status" role="status"></span>
   </div>
@@ -85,14 +85,27 @@ target:
   </div>
 
   </details>
+  <dialog id="iconDialog" class="asset-dialog">
+    <div class="dialog-heading"><h2>icons</h2><button id="closeIcons">close</button></div>
+    <label for="iconSearch">search Home Assistant / MDI icons</label><input id="iconSearch" type="search" placeholder="lamp, cable, kitchen, mdi:home…" autocomplete="off">
+    <p id="iconCount" role="status"></p><div id="iconResults" class="icon-results"></div><button id="moreIcons">show more</button>
+    <p class="field-hint">more SVG artwork: <a href="https://pictogrammers.com/library/mdi/" target="_blank" rel="noopener">Pictogrammers</a> · <a href="https://lucide.dev/icons/" target="_blank" rel="noopener">Lucide</a> · <a href="https://tabler.io/icons" target="_blank" rel="noopener">Tabler</a>. Copy an SVG and use paste SVG.</p>
+  </dialog>
+  <dialog id="svgDialog" class="asset-dialog">
+    <div class="dialog-heading"><h2>add SVG artwork</h2><button id="closeSvg">close</button></div>
+    <label for="svgSource">paste SVG markup</label><textarea id="svgSource" rows="8" placeholder="&lt;svg viewBox=&quot;0 0 24 24&quot;…&gt;…&lt;/svg&gt;" spellcheck="false"></textarea>
+    <p class="field-hint">static paths, shapes and text supported. Artwork becomes a print-ready image; resize and rotate it in the editor.</p><p id="svgError" role="status"></p><button id="addSvg">add to label</button>
+  </dialog>
   <dialog id="previewDialog"><button id="closePreview">close</button><p>print raster after rotation</p><img id="previewImage" alt="rendered label preview"></dialog>
   <div class="coord-tooltip" id="coordTooltip"></div>
 
-  <script src="vendor/js-yaml.min.js?v=7"></script>
-  <script src="vendor/schema.js?v=7"></script>
-  <script src="profile.js?v=7"></script>
-  <script src="vendor/core.js?v=7"></script>
-  <script src="bridge.js?v=7"></script>
+  <script src="vendor/js-yaml.min.js?v=9"></script>
+  <script src="vendor/schema.js?v=9"></script>
+  <script src="profile.js?v=9"></script>
+  <script src="vendor/core.js?v=9"></script>
+  <script src="icon-picker.js?v=9"></script>
+  <script src="svg-import.js?v=9"></script>
+  <script src="bridge.js?v=9"></script>
 </body>
 
 </html>

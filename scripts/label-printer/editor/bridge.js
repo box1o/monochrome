@@ -43,21 +43,27 @@
     }, 400);
   });
   byId('uploadImage').onclick = () => byId('imageFile').click();
-  byId('imageFile').onchange = async event => {
-    const file = event.target.files[0];
-    if (!file) return;
-    try {
-      if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > 5*1024*1024) throw Error('Choose a PNG, JPEG or WebP smaller than 5 MB.');
-      const image = await createImageBitmap(file);
-      const scale = Math.min(1,512/Math.max(image.width,image.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1,Math.round(image.width*scale)); canvas.height = Math.max(1,Math.round(image.height*scale));
-      const ctx = canvas.getContext('2d'); ctx.fillStyle = 'white'; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.drawImage(image,0,0,canvas.width,canvas.height); image.close();
-      const fit = Math.min(1,(Number(byId('widthInput').value)-16)/canvas.width,(Number(byId('heightInput').value)-16)/canvas.height);
-      editor.addImage(canvas.toDataURL('image/png'),Math.max(1,Math.round(canvas.width*fit)),Math.max(1,Math.round(canvas.height*fit)));
-      message('Image added. Drag it on the label; adjust its size in properties.');
-    } catch (error) { message(error.message); }
-    event.target.value = '';
+  async function addArtwork(file){
+    if(file.size>5*1024*1024)throw Error('Choose an image smaller than 5 MB.');
+    let blob=file;
+    if(file.type==='image/svg+xml'||file.name?.toLowerCase().endsWith('.svg'))blob=await window.labelSvgToPng(await file.text());
+    else if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error('Choose a PNG, JPEG, WebP or SVG.');
+    const image=await createImageBitmap(blob);
+    const scale=Math.min(1,512/Math.max(image.width,image.height));
+    const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
+    const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);image.close();
+    const fit=Math.min(1,(Number(byId('widthInput').value)-16)/canvas.width,(Number(byId('heightInput').value)-16)/canvas.height);
+    editor.addImage(canvas.toDataURL('image/png'),Math.max(1,Math.round(canvas.width*fit)),Math.max(1,Math.round(canvas.height*fit)));
+    message('Artwork added. Drag to position; resize and rotate in properties.');
+  }
+  byId('imageFile').onchange=async event=>{
+    try{const file=event.target.files[0];if(file)await addArtwork(file);}catch(error){message(error.message);}finally{event.target.value='';}
+  };
+  byId('pasteSvg').onclick=()=>{byId('svgError').textContent='';byId('svgDialog').showModal();byId('svgSource').focus();};
+  byId('closeSvg').onclick=()=>byId('svgDialog').close();
+  byId('addSvg').onclick=async()=>{
+    byId('addSvg').disabled=true;
+    try{const blob=await window.labelSvgToPng(byId('svgSource').value);await addArtwork(blob);byId('svgDialog').close();}catch(error){byId('svgError').textContent=error.message;}finally{byId('addSvg').disabled=false;}
   };
   function download(name,text) {
     const url = URL.createObjectURL(new Blob([text],{type:'application/json'}));

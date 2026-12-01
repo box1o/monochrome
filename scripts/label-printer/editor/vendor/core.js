@@ -108,13 +108,14 @@ function getBarcodeSize(p) {
 
 // === MDI ICON CACHE (same as Gicisky) ===
 const mdiPathCache = {};
+let mdiCatalog;
 const imageCache = {};
 function loadMdiIcon(name) {
   const key = name.replace(/^mdi:/, '');
   if(!/^[a-z0-9-]+$/.test(key))return;
   if (mdiPathCache[key] !== undefined) return;
   mdiPathCache[key] = null; // mark as loading
-  fetch(`icons/${key}.svg`).then(r=>r.ok?r:fetch(`https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/${key}.svg`))
+  (mdiCatalog ||= fetch('icons/catalog.json').then(r=>r.json())).then(catalog=>{const paths=catalog[key];return {ok:!!paths,text:async()=>paths?`<path d="${paths.join(' ')}"/>`:''};})
     .then(r => r.ok ? r.text() : '')
     .then(text => {
       const m = text.match(/<path[^>]*\bd="([^"]+)"/);
@@ -1003,11 +1004,9 @@ function renderProps() {
     if(isText){const hint=document.createElement('p');hint.className='field-hint';hint.textContent='updates on the label as you type';row.append(hint);}
     if(key==='value'&&el.type==='icon') {
       const grid=document.createElement('div');grid.className='icon-choices';
-      for(const name of ['home-outline','label-outline','lightbulb-outline','power-plug-outline','wifi','water-outline','food-outline','cable-data']) {
-        const button=document.createElement('button');button.type='button';button.title=name.replaceAll('-',' ');button.setAttribute('aria-label',button.title);
-        const image=document.createElement('img');image.src=`icons/${name}.svg`;image.alt='';image.className='ui-icon';button.append(image);
-        button.onclick=()=>{input.value='mdi:'+name;apply(key,input.value,'str');};grid.append(button);
-      }
+      const browse=document.createElement('button');browse.type='button';browse.textContent='browse 7,447 icons';
+      browse.onclick=()=>window.labelIconPicker.open((name,path)=>{mdiPathCache[name]=path;input.value='mdi:'+name;apply(key,input.value,'str');});
+      grid.append(browse);
       row.append(grid);
     }
     (primary.has(key)?panel:advanced).append(row);
@@ -1229,7 +1228,7 @@ function renderYaml(force = false) {
       btn.className = 'btn';
       const image=document.createElement('img');image.src=`icons/${item.icon}.svg`;image.alt='';image.className='ui-icon';
       btn.append(image,document.createTextNode(item.label));
-      btn.addEventListener('click', () => addElement(item.type));
+      btn.addEventListener('click', () => item.type==='icon' ? window.labelIconPicker.open((name,path)=>{mdiPathCache[name]=path;addElement('icon');elements.find(el=>el.id===selectedId).props.value='mdi:'+name;refresh();}) : addElement(item.type));
       bar.appendChild(btn);
     });
   }

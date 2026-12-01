@@ -6,7 +6,7 @@ Optional visual dashboard editor using the installed `marklife` Home Assistant i
 
 - Install `eigger/hass-marklife` and configure your printer first.
 - Copy `editor/` to HA `/config/www/mono-label-editor/`.
-- Copy `editor-card.js` to `/config/www/mono-label-editor-card.js` and register `/local/mono-label-editor-card.js?v=7` as a JavaScript module resource.
+- Copy `editor-card.js` to `/config/www/mono-label-editor-card.js` and register `/local/mono-label-editor-card.js?v=9` as a JavaScript module resource.
 - Add a card with `type: custom:mono-label-editor` and the configured printer's `device_id`.
 - `home-assistant.yaml` contains the optional quick-text helper/script for this installation. Change its device target when deploying elsewhere, then reload scripts and input texts.
 
@@ -16,10 +16,14 @@ Fitted text and icons are rasterized from the same drawing used by the canvas, s
 
 ## Sources and local adaptations
 
-Vendored imagespec editor: https://github.com/eigger/eigger.github.io (MIT; see vendor license). The pinned upstream revision is recorded in `editor/vendor/UPSTREAM`. Local changes add the Marklife profile, same-origin HA bridge, image upload, cartridge presets, local draft/layout files, theme integration, escaping in element/property rendering, missing inline-property handler export, text centering controls and explicit alignment serialization. The editor's MDI previews fetch SVGs from the pinned `@mdi/svg@7.4.47` npm package on jsDelivr; no label content is sent there. js-yaml 4.1.0 is vendored from its published npm distribution (license header retained).
+Vendored imagespec editor: https://github.com/eigger/eigger.github.io (MIT; see vendor license). The pinned upstream revision is recorded in `editor/vendor/UPSTREAM`. Local changes add the Marklife profile, same-origin HA bridge, image upload, cartridge presets, local draft/layout files, theme integration, escaping in element/property rendering, missing inline-property handler export, text centering controls and explicit alignment serialization. The searchable picker bundles all 7,447 icons from `@mdi/svg@7.4.47` locally (Pictogrammers Free License in `editor/icons/LICENSE`); the catalog loads on demand. No icon requests go to a CDN. js-yaml 4.1.0 is vendored from its published npm distribution (license header retained).
 
 The card only calls `marklife.print` for its configured device. It validates dimensions/copies/density, rejects oversized payloads, accepts messages only from its own same-origin frame, and blocks overlapping jobs. No polling or extra daemon is added.
 
 ## Verification
 
 Run `node scripts/label-printer/tests/geometry.cjs` for geometry, bounds, explicit serialization and ink-centering regressions. Use preview before printing; out-of-bounds elements and text that cannot fit are rejected.
+
+## Icons and SVG artwork
+
+Choose **icon**, search by name (or `mdi:` name), then select a result. The same picker is available from an icon’s properties. The full catalog stays local. Pictogrammers, Lucide and Tabler links provide additional SVG sources; respect the chosen library’s license. Use **paste SVG** or **upload image** to import static SVG paths, shapes or text. Scripts, external resources, stylesheets, embedded HTML and active content are rejected. SVG markup is decoded in an isolated image context and rasterized to PNG before it becomes a label element; it is never inserted as page markup. Pasted SVG is limited to 256 KB and the raster to 512 pixels on its longest edge.
