@@ -7,7 +7,7 @@ class MonoLabelEditor extends HTMLElement {
     if(this._frame)return;
     const style=document.createElement('style');
     style.textContent=':host{display:block}iframe{display:block;width:100%;height:calc(100dvh - 80px);min-height:620px;border:0;border-radius:var(--ha-card-border-radius,12px)}';
-    this._frame=document.createElement('iframe');this._frame.title='label designer';this._frame.src='/local/mono-label-editor/index.html?v=11';
+    this._frame=document.createElement('iframe');this._frame.title='label designer';this._frame.src='/local/mono-label-editor/index.html?v=12';
     this.shadowRoot.append(style,this._frame);
   }
   set hass(hass){this._hass=hass;}

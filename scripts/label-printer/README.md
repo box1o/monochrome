@@ -6,7 +6,7 @@ Optional visual dashboard editor using the installed `marklife` Home Assistant i
 
 - Install `eigger/hass-marklife` and configure your printer first.
 - Copy `editor/` to HA `/config/www/mono-label-editor/`.
-- Copy `editor-card.js` to `/config/www/mono-label-editor-card.js` and register `/local/mono-label-editor-card.js?v=11` as a JavaScript module resource.
+- Copy `editor-card.js` to `/config/www/mono-label-editor-card.js` and register `/local/mono-label-editor-card.js?v=12` as a JavaScript module resource.
 - Add a card with `type: custom:mono-label-editor` and the configured printer's `device_id`.
 - `home-assistant.yaml` contains the optional quick-text helper/script for this installation. Change its device target when deploying elsewhere, then reload scripts and input texts.
 
@@ -31,3 +31,5 @@ Choose **icon**, search by name (or `mdi:` name), then select a result. The same
 ## Sticker print margin
 
 The default print margin is 1 mm. A shared geometry calculation uniformly scales and centers the design within that inset, preserving proportions; the editor and exact preview use the same fit. Physical media dimensions remain unchanged. Printing first renders the logical drawing, then sends the fitted raster at rotation zero (the raster is already rotated); the margin is applied exactly once. Set the margin to zero for the original edge-to-edge output, or increase it for a cartridge with less printable space. Browser zoom does not represent physical millimeters on screen.
+
+The canvas shows only the fitted printable region as white, with a 1 mm grid; unprinted margins remain dark. Drawing and selection outlines are clipped to that region. Clicking outside it deselects instead of targeting invisible elements. The caption distinguishes printable dimensions from sticker dimensions.

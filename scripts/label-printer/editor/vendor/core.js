@@ -321,18 +321,16 @@ function drawCanvas() {
   ctx.save();
   ctx.translate(panX, panY);
   ctx.scale(viewScale, viewScale);
-  const bg = document.getElementById('bgSelect').value;
-  ctx.shadowColor = 'rgba(233,69,96,0.15)'; ctx.shadowBlur = 30;
-  ctx.fillStyle = resolveColor(bg);
-  ctx.fillRect(0, 0, canvasW, canvasH);
-  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
-  ctx.strokeStyle = bg === 'black' ? '#333' : '#ddd';
-  ctx.lineWidth = 0.3;
-  for (let x = 0; x <= canvasW; x += 10) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvasH); ctx.stroke(); }
-  for (let y = 0; y <= canvasH; y += 10) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvasW, y); ctx.stroke(); }
+  const bg=document.getElementById('bgSelect').value;
   const fit=printFit();
+  // Only the area that receives the drawing is white. The surrounding margin
+  // stays part of the dark workspace, not a misleading extra drawing surface.
   ctx.save();ctx.translate(fit.x,fit.y);ctx.scale(fit.scale,fit.scale);
   ctx.beginPath();ctx.rect(0,0,canvasW,canvasH);ctx.clip();
+  ctx.fillStyle=resolveColor(bg);ctx.fillRect(0,0,canvasW,canvasH);
+  ctx.strokeStyle=bg==='black'?'#333':'#e1e1e1';ctx.lineWidth=.3;
+  for(let x=0;x<=canvasW;x+=8){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,canvasH);ctx.stroke();}
+  for(let y=0;y<=canvasH;y+=8){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(canvasW,y);ctx.stroke();}
   elements.forEach(el => {
     if (!el.props.visible) { ctx.globalAlpha = 0.3; }
     drawElement(el);
@@ -369,7 +367,7 @@ function drawCanvas() {
   ctx.restore();
   ctx.restore();
   const note=document.querySelector('.canvas-note');
-  if(note)note.textContent=`${canvasW/8} × ${canvasH/8} mm · ${Number(document.getElementById('printMargin')?.value)||0} mm print margin`;
+  if(note)note.textContent=`white area: ${(fit.width/8).toFixed(1)} × ${(fit.height/8).toFixed(1)} mm printable · sticker: ${canvasW/8} × ${canvasH/8} mm`;
 }
 
 function drawFittedText(target,p) {
@@ -795,6 +793,7 @@ function applyResize(el, sp, handle, dx, dy) {
 canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId);
   const { x: mx, y: my } = screenToCanvas(e);
+  if(mx<0||my<0||mx>canvasW||my>canvasH){selectedId=null;refresh();return;}
   if (selectedId) {
     const sel = elements.find(el => el.id === selectedId);
     if (sel) {
