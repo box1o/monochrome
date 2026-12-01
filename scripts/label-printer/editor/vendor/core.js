@@ -108,11 +108,13 @@ function getBarcodeSize(p) {
 
 // === MDI ICON CACHE (same as Gicisky) ===
 const mdiPathCache = {};
+const imageCache = {};
 function loadMdiIcon(name) {
   const key = name.replace(/^mdi:/, '');
+  if(!/^[a-z0-9-]+$/.test(key))return;
   if (mdiPathCache[key] !== undefined) return;
   mdiPathCache[key] = null; // mark as loading
-  fetch(`https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/${key}.svg`)
+  fetch(`icons/${key}.svg`).then(r=>r.ok?r:fetch(`https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/${key}.svg`))
     .then(r => r.ok ? r.text() : '')
     .then(text => {
       const m = text.match(/<path[^>]*\bd="([^"]+)"/);
@@ -163,6 +165,13 @@ function addElement(type) {
   if (type === 'line') { props.x_end = Math.min(canvasW - 10, props.x_end); props.y_start = Math.floor(canvasH / 2); props.y_end = props.y_start; }
   if (type === 'progress_bar') { props.x_end = Math.min(canvasW - 10, props.x_end); props.y_start = canvasH - 30; props.y_end = canvasH - 10; }
   if (type === 'diagram' || type === 'plot') { props.x_end = props.x_end || canvasW - 20; props.y_end = props.y_end || canvasH - 20; props.width = props.width || canvasW - 20; props.height = props.height || canvasH - 20; }
+  // New elements must fit the actual label, including short cartridges.
+  if ('width' in props && type !== 'line' && type !== 'rectangle') props.width=Math.min(props.width,canvasW-16);
+  if ('height' in props) props.height=Math.min(props.height,canvasH-16);
+  if ('xsize' in props) props.xsize=Math.min(props.xsize,canvasW-16);
+  if ('ysize' in props) props.ysize=Math.min(props.ysize,canvasH-16);
+  if(type==='icon'){props.anchor='lt';props.size=Math.min(props.size,canvasH-16);}
+  if(type==='circle'){props.radius=Math.min(props.radius,(canvasH-16)/2);props.x=props.y=props.radius+8;}
   const el = { id: nextId++, type, props };
   elements.push(el);
   selectedId = el.id;
@@ -353,6 +362,28 @@ function drawCanvas() {
   ctx.restore();
 }
 
+function drawFittedText(target,p) {
+  target.fillStyle=resolveColor(p.color);target.textAlign='left';target.textBaseline='alphabetic';
+  const lines=String(p.value).split('\n');
+  let size=Math.max(1,p.size||20),rows,width,height;
+  do {
+    target.font=`${size}px ${p.font==='rbm.ttf'?'monospace':'sans-serif'}`;
+    rows=lines.map(text=>{const m=target.measureText(text);return {text,m,w:m.actualBoundingBoxLeft+m.actualBoundingBoxRight,h:m.actualBoundingBoxAscent+m.actualBoundingBoxDescent};});
+    width=Math.max(...rows.map(row=>row.w));
+    height=rows.reduce((sum,row)=>sum+row.h,0)+Math.max(0,rows.length-1)*Math.round(size*.25);
+    if((width<=p.width&&height<=p.height)||size<=Math.max(1,p.min_size||8))break;
+    size--;
+  }while(size>0);
+  let y=p.y+(p.valign==='middle'?(p.height-height)/2:p.valign==='bottom'?p.height-height:0);
+  for(const row of rows){
+    const x=p.x+(p.align==='center'?(p.width-row.w)/2:p.align==='right'?p.width-row.w:0)+row.m.actualBoundingBoxLeft;
+    target.fillText(row.text,x,y+row.m.actualBoundingBoxAscent);
+    y+=row.h+Math.round(size*.25);
+  }
+  target.textAlign='left';target.textBaseline='top';
+  return width<=p.width&&height<=p.height;
+}
+
 function drawElement(el) {
   const p = el._effectiveProps || el.props;
   ctx.lineWidth = 1;
@@ -455,19 +486,24 @@ function drawElement(el) {
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('mdi', p.x + ox + p.size / 2, p.y + oy + p.size / 2);
       }
-      const bb = getBBox(el);
-      ctx.fillStyle = resolveColor(p.color);
-      ctx.font = `${Math.min(p.size * 0.35, 12)}px sans-serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-      ctx.fillText(iconKey, bb.x + bb.w / 2, bb.y + bb.h + 2);
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
       break;
     }
     case 'dlimg': {
-      ctx.strokeStyle = '#666'; ctx.lineWidth = 1; ctx.setLineDash([3, 2]);
-      ctx.strokeRect(p.x, p.y, p.xsize, p.ysize); ctx.setLineDash([]);
-      ctx.fillStyle = '#666'; ctx.font = '10px sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
-      ctx.fillText('🖼 image', p.x + p.xsize / 2, p.y + p.ysize / 2); ctx.textAlign = 'left';
+      const image=imageCache[p.url];
+      if(image?.complete && image.naturalWidth){
+        const off=document.createElement('canvas');
+        const angle=((p.rotate||0)%360+360)%360;
+        off.width=angle%180?image.naturalHeight:image.naturalWidth;
+        off.height=angle%180?image.naturalWidth:image.naturalHeight;
+        const c=off.getContext('2d');c.translate(off.width/2,off.height/2);c.rotate(angle*Math.PI/180);c.drawImage(image,-image.naturalWidth/2,-image.naturalHeight/2);
+        const scale=p.mode==='fill'?Math.max(p.xsize/off.width,p.ysize/off.height):Math.min(p.xsize/off.width,p.ysize/off.height);
+        const w=p.mode==='stretch'?p.xsize:Math.round(off.width*scale),h=p.mode==='stretch'?p.ysize:Math.round(off.height*scale);
+        ctx.save();ctx.beginPath();ctx.rect(p.x,p.y,p.xsize,p.ysize);ctx.clip();ctx.drawImage(off,p.x+Math.floor((p.xsize-w)/2),p.y+Math.floor((p.ysize-h)/2),w,h);ctx.restore();
+      } else {
+        if(p.url&&!image){const img=new Image();imageCache[p.url]=img;img.onload=drawCanvas;img.onerror=()=>{img.failed=true;};img.src=p.url;}
+        ctx.strokeStyle='#888';ctx.strokeRect(p.x,p.y,p.xsize,p.ysize);
+      }
       break;
     }
     case 'qrcode': {
@@ -581,23 +617,7 @@ function drawElement(el) {
       }
       break;
     }
-    case 'text_fit': {
-      ctx.strokeStyle = '#666'; ctx.setLineDash([4, 3]); ctx.strokeRect(p.x, p.y, p.width, p.height); ctx.setLineDash([]);
-      ctx.fillStyle = resolveColor(p.color || 'black');
-      const txt = String(p.value || '');
-      let size = Math.min(p.size || 20, p.height - 4);
-      ctx.font = `${size}px sans-serif`;
-      while (size > (p.min_size || 8) && ctx.measureText(txt).width > p.width) {
-        size--; ctx.font = `${size}px sans-serif`;
-      }
-      ctx.textAlign = p.align || 'left';
-      ctx.textBaseline = p.valign === 'middle' ? 'middle' : p.valign === 'bottom' ? 'bottom' : 'top';
-      const tx = p.align === 'center' ? p.x+p.width/2 : p.align === 'right' ? p.x+p.width : p.x;
-      const ty = p.valign === 'middle' ? p.y+p.height/2 : p.valign === 'bottom' ? p.y+p.height : p.y;
-      ctx.fillText(txt,tx,ty,p.width);
-      ctx.textBaseline = 'top'; ctx.textAlign = 'left';
-      break;
-    }
+    case 'text_fit': {drawFittedText(ctx,p);break;}
     case 'row': case 'column': case 'stack': case 'group': {
       ctx.setLineDash([5, 4]); ctx.strokeStyle = '#7fdbca'; ctx.lineWidth = 1;
       ctx.strokeRect(p.x || 0, p.y || 0, p.width || 120, p.height || 40); ctx.setLineDash([]);
@@ -912,7 +932,7 @@ function renderElementList() {
   const list = document.getElementById('elementList');
   if (elements.length === 0) { list.innerHTML = '<div class="no-elements">Click a button above to add elements</div>'; return; }
   list.innerHTML = elements.map(el => `
-<div class="el-item ${el.id === selectedId ? 'selected' : ''}" onclick="selectedId=${el.id};refresh()">
+<div class="el-item ${el.id === selectedId ? 'selected' : ''}" onclick="selectElement(${el.id})">
   <span class="el-type">${({text:"text",text_fit:"text",new_multiline:"multiline",dlimg:"image",qrcode:"QR",icon:"icon"})[el.type]||el.type}</span>
   <span class="el-label">${escHtml(getElLabel(el))}</span>
   <span class="el-actions">
@@ -967,7 +987,7 @@ function renderProps() {
     } else if(key==='url' && String(value).startsWith('data:')) {
       const note=document.createElement('p');note.textContent='uploaded image';note.className='field-hint';row.append(note);advanced.append(row);continue;
     } else {
-      const choices=key==='font'?['ppb.ttf','rbm.ttf']:key==='rotate'?[0,90,180,270]:key==='color'||key==='stroke_fill'?['black','white','']:FIELD_META[key]?.opts;
+      const choices=FIELD_META[key]?.t==='bool'?['true','false']:key==='font'?['ppb.ttf','rbm.ttf']:key==='rotate'?[0,90,180,270]:key==='color'||key==='stroke_fill'?['black','white','']:FIELD_META[key]?.opts;
       if(choices) {
         input=document.createElement('select');
         for(const option of choices){const optionLabel=key==='font'?(option==='ppb.ttf'?'default':'alternative'):key==='rotate'?`${option}°`:option===''?'none':String(option);input.add(new Option(optionLabel,String(option)));}
@@ -1051,13 +1071,9 @@ function appendPayloadYaml(el, indent) {
     if (EDITOR_ONLY_PROPS.has(key)) continue;
     if (el.type === 'diagram' && key.startsWith('bars_')) continue;
     if (el.type === 'plot' && key.startsWith('data_')) continue;
-    const req = new Set([...(REQUIRED[el.type] || []), ...(el.type === 'text_fit' ? ['align', 'valign'] : [])]);
-    if (!req.has(key) && val === '') continue;
-    if (!req.has(key) && val === 0 && defaults[key] === 0) continue;
-    if (!req.has(key) && defaults && val === defaults[key]) continue;
-    let yval = val;
-    if (el.type === 'barcode' && key === 'data') yval = `"${val}"`;
-    else if (typeof val === 'string') yval = yamlQuote(val);
+    // Editor defaults are not necessarily renderer defaults. Emit explicit values.
+    if (val === '' || val === undefined) continue;
+    const yval = yamlQuote(val);
     yaml += `${childPad}${key}: ${yval}\n`;
   }
   if (el.type === 'diagram') {
@@ -1103,7 +1119,7 @@ function renderYaml(force = false) {
     }
     yaml += '  payload:\n';
     if (elements.length === 0) { yaml += '    []\n'; }
-    else elements.forEach(el => { yaml += appendPayloadYaml(el, 4); });
+    else elements.filter(el=>el.props.visible!==false).forEach(el => { yaml += appendPayloadYaml(el, 4); });
     yaml += 'target:\n  device_id: <your device>';
     yamlEl.value = yaml;
     window.dispatchEvent(new Event("layout-changed"));
@@ -1116,6 +1132,12 @@ function renderYaml(force = false) {
       if (!parsed || !parsed.data) throw new Error("Invalid YAML: Missing 'data' block");
 
       const d = parsed.data;
+      if(!Number.isInteger(d.width)||!Number.isInteger(d.height)||d.width<8||d.height<8||d.width>1600||d.height>1600)throw Error('Invalid label dimensions.');
+      if(!Array.isArray(d.payload)||d.payload.some(item=>!item||!ELEMENT_DEFAULTS[item.type]))throw Error('Unsupported label elements.');
+      for(const item of d.payload)for(const [key,value] of Object.entries(item))if(FIELD_META[key]?.t==='num'&&(typeof value!=='number'||!Number.isFinite(value)))throw Error('Invalid numeric property: '+key);
+      document.getElementById('rotateSelect').value=d.rotate??0;
+      document.getElementById('bgSelect').value=d.background??'white';
+      document.getElementById('densityInput').value=d.density??3;
       if (d.rotate !== undefined) document.getElementById('rotateSelect').value = d.rotate;
       if (d.background !== undefined) document.getElementById('bgSelect').value = d.background;
 
@@ -1158,6 +1180,7 @@ function renderYaml(force = false) {
       }
       if (!silent) alert('YAML imported successfully.');
     } catch (e) {
+      if(silent)throw e;
       alert('Import error: ' + e.message);
     }
   }
@@ -1166,8 +1189,8 @@ function renderYaml(force = false) {
   const text = document.getElementById('yaml-output').value;
   navigator.clipboard.writeText(text).then(() => {
     const btn = document.querySelector('.btn.copy');
-    btn.textContent = '✅ Copied!';
-    setTimeout(() => btn.textContent = '📋 Copy', 1500);
+    btn.textContent = 'copied';
+    setTimeout(() => btn.textContent = 'copy', 1500);
   });
 }
 
@@ -1269,6 +1292,31 @@ function renderYaml(force = false) {
       selectedId=el.id;refresh();document.getElementById('labelText')?.focus();
     },
     getDocument: () => jsyaml.load(document.getElementById('yaml-output').value),
+    getPrintDocument: () => {
+      computeEffectiveProps();
+      const doc=jsyaml.load(document.getElementById('yaml-output').value);
+      doc.data.payload=doc.data.payload.map((item,index)=>{
+        const el=elements.filter(e=>e.props.visible!==false)[index];
+        if(!el)return item;
+        const bb=getBBox(el);
+        if(![bb.x,bb.y,bb.w,bb.h].every(Number.isFinite)||bb.w<=0||bb.h<=0)throw Error('Element has invalid dimensions.');
+        if(bb.x<0||bb.y<0||bb.x+bb.w>canvasW+.01||bb.y+bb.h>canvasH+.01)throw Error('An element is outside the label. Move it or reduce its size.');
+        if(item.type==='dlimg'&&(!imageCache[item.url]?.naturalWidth))throw Error('Image is still loading or unavailable.');
+        if(item.type==='text_fit'){
+          const raster=document.createElement('canvas');raster.width=Math.round(item.width);raster.height=Math.round(item.height);
+          if(!drawFittedText(raster.getContext('2d'),{...item,x:0,y:0}))throw Error('Text does not fit. Reduce the minimum text size or shorten the text.');
+          return {type:'dlimg',url:raster.toDataURL('image/png'),x:item.x,y:item.y,xsize:raster.width,ysize:raster.height,mode:'stretch'};
+        }
+        if(item.type!=='icon')return item;
+        const path=mdiPathCache[String(item.value).replace(/^mdi:/,'')];
+        if(!path)throw Error('Icon is still loading or unavailable. Choose another icon or retry.');
+        // Print exactly the SVG drawn by the editor, avoiding webfont baseline differences.
+        const raster=document.createElement('canvas');raster.width=raster.height=Math.round(item.size);
+        const c=raster.getContext('2d');c.scale(raster.width/24,raster.height/24);c.fillStyle=resolveColor(item.color);c.fill(new Path2D(path));
+        return {type:'dlimg',url:raster.toDataURL('image/png'),x:Math.round(bb.x),y:Math.round(bb.y),xsize:raster.width,ysize:raster.height,mode:'stretch'};
+      });
+      return doc;
+    },
     loadDocument: doc => {
       document.getElementById('yaml-output').value = jsyaml.dump(doc);
       importYaml(true);
@@ -1291,6 +1339,7 @@ function renderYaml(force = false) {
       refresh();
     }
   };
+  window.selectElement = id => {selectedId=id;refresh();};
   window.addElement = addElement;
   window.importYaml = importYaml;
   window.copyYaml = copyYaml;

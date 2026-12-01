@@ -53,8 +53,8 @@
       const canvas = document.createElement('canvas');
       canvas.width = Math.max(1,Math.round(image.width*scale)); canvas.height = Math.max(1,Math.round(image.height*scale));
       const ctx = canvas.getContext('2d'); ctx.fillStyle = 'white'; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.drawImage(image,0,0,canvas.width,canvas.height); image.close();
-      const size = Math.min(64,Number(byId('heightInput').value)-16);
-      editor.addImage(canvas.toDataURL('image/png'),size,size);
+      const fit = Math.min(1,(Number(byId('widthInput').value)-16)/canvas.width,(Number(byId('heightInput').value)-16)/canvas.height);
+      editor.addImage(canvas.toDataURL('image/png'),Math.max(1,Math.round(canvas.width*fit)),Math.max(1,Math.round(canvas.height*fit)));
       message('Image added. Drag it on the label; adjust its size in properties.');
     } catch (error) { message(error.message); }
     event.target.value = '';
@@ -80,7 +80,7 @@
   function request(preview) {
     if(busy)return;
     try {
-      const data=editor.getDocument().data;
+      const data=editor.getPrintDocument().data;
       if(!Array.isArray(data.payload)||!data.payload.length)throw Error('Add text, an icon or an image first.');
       data.copies=Number(byId('copies').value); data.density=Number(byId('densityInput').value); data.paper_type='gap'; data.preview=preview;
       busy=true; byId('print').disabled=byId('preview').disabled=true;

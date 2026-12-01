@@ -23,3 +23,5 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(max-width:700px){body{height:auto;min-height:100vh;overflow:auto}.main{flex-direction:column;min-height:0}.canvas-wrap{height:270px;flex:none}.sidebar{width:100%;border-left:0;border-top:1px solid var(--border);overflow:visible}.header h1{display:flex;width:100%;justify-content:flex-start}.header .separator{display:none}.toolbar{gap:5px}.toolbar button{padding:6px 8px}.actions button{padding:8px}.advanced{margin-top:0}.props{margin-top:10px}.element-list{max-height:110px}}
 
 .ui-icon{filter:invert(.65)}.element-list{flex:none}.props{max-height:none;overflow:visible}.prop-group{padding:0}.sidebar{overflow:auto}
+
+.canvas-wrap{position:relative}.canvas-note{position:absolute;top:12px;left:14px;color:var(--text2);font-size:11px;pointer-events:none}.toolbar button span{margin:0;color:inherit;font:inherit}.el-label{min-width:0}.el-actions{display:flex;gap:2px;flex-shrink:0}.ui-icon{object-fit:contain;display:block}button{line-height:1.2;min-height:32px}

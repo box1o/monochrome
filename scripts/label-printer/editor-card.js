@@ -7,7 +7,7 @@ class MonoLabelEditor extends HTMLElement {
     if(this._frame)return;
     const style=document.createElement('style');
     style.textContent=':host{display:block}iframe{display:block;width:100%;height:calc(100dvh - 80px);min-height:620px;border:0;border-radius:var(--ha-card-border-radius,12px)}';
-    this._frame=document.createElement('iframe');this._frame.title='label designer';this._frame.src='/local/mono-label-editor/index.html?v=5';
+    this._frame=document.createElement('iframe');this._frame.title='label designer';this._frame.src='/local/mono-label-editor/index.html?v=7';
     this.shadowRoot.append(style,this._frame);
   }
   set hass(hass){this._hass=hass;}
@@ -34,7 +34,8 @@ class MonoLabelEditor extends HTMLElement {
       for(const key of ['width','height'])if(!Number.isInteger(d[key])||d[key]<8||d[key]>1600)throw Error('Invalid label dimensions.');
       if(![0,90,180,270].includes(d.rotate??0))throw Error('Invalid rotation.');
       if(!Number.isInteger(d.copies)||d.copies<1||d.copies>20||![1,2,3].includes(d.density))throw Error('Invalid copies or density.');
-      const data={payload:d.payload,width:d.width,height:d.height,rotate:d.rotate??0,copies:d.copies,density:d.density,paper_type:'gap',preview:d.preview===true};
+      if(!['white','black'].includes(d.background??'white'))throw Error('Invalid background.');
+      const data={background:d.background??'white',payload:d.payload,width:d.width,height:d.height,rotate:d.rotate??0,copies:d.copies,density:d.density,paper_type:'gap',preview:d.preview===true};
       const result=await this._hass.callWS({type:'call_service',domain:'marklife',service:'print',service_data:data,target:{device_id:this._config.device_id},return_response:true});
       reply({preview:data.preview,image:result?.response?.image});
     }catch(error){reply({error:error.message||'Printing failed. Wake the printer and close Marklife, then retry.'});}
