@@ -63,6 +63,7 @@
     const url = URL.createObjectURL(new Blob([text],{type:'application/json'}));
     const link = document.createElement('a'); link.href=url; link.download=name; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
+  byId('editText').onclick = () => editor.editText();
   byId('centerSelected').onclick = () => {try {editor.centerSelected(); message('Element centered on label.');} catch(error){message(error.message);}};
   byId('saveLayout').onclick = () => download('label-layout.json',JSON.stringify(editor.getDocument(),null,2));
   byId('openLayout').onclick = () => byId('layoutFile').click();

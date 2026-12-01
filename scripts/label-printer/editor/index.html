@@ -4,15 +4,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>label editor</title>
-  <link rel="stylesheet" href="vendor/editor.css?v=3">
-  <link rel="stylesheet" href="theme.css?v=3">
+  <title>labels</title>
+  <link rel="stylesheet" href="vendor/editor.css?v=5">
+  <link rel="stylesheet" href="theme.css?v=5">
 </head>
 
 <body>
 
   <div class="header">
-    <h1>⬡ label editor <span style="font-size:11px;color:var(--text2)">imagespec</span></h1>
+    <h1><img class="ui-icon" src="icons/label-outline.svg" alt="">labels</h1>
     <div class="separator"></div>
     <label for="preset">label size</label><select id="preset"></select>
     <label for="lengthMm">length (mm)</label><input id="lengthMm" type="number" min="10" max="200" value="30">
@@ -21,29 +21,29 @@
     <label>Label Size (px)</label>
     <input id="widthInput" type="number" min="10" max="1600" value="240" /> ×
     <input id="heightInput" type="number" min="10" max="1600" value="96" />
-    </span><label>Background</label>
+    </span><label for="bgSelect">background</label>
     <select id="bgSelect">
       <option value="white">White</option>
       <option value="black">Black</option>
 
 
     </select>
-    <label>Rotate</label>
+    <label for="rotateSelect">rotation</label>
     <select id="rotateSelect">
       <option value="0">0°</option>
       <option value="90" selected>90°</option>
       <option value="180">180°</option>
       <option value="270">270°</option>
     </select>
-    <label>Density</label>
+    <label for="densityInput">density</label>
     <input id="densityInput" type="number" min="1" max="3" value="2" />
   </div>
 
   <div class="actions">
-    <button id="uploadImage">upload image</button><input type="file" id="imageFile" accept="image/png,image/jpeg,image/webp" hidden>
-    <button id="centerSelected">center selected</button><button id="saveLayout">save layout</button><button id="openLayout">open layout</button><input type="file" id="layoutFile" accept="application/json,.json" hidden>
+    <button id="editText"><img class="ui-icon" src="icons/text-box-edit-outline.svg" alt="">edit text</button><button id="uploadImage"><img class="ui-icon" src="icons/image-plus.svg" alt="">upload image</button><input type="file" id="imageFile" accept="image/png,image/jpeg,image/webp" hidden>
+    <button id="centerSelected"><img class="ui-icon" src="icons/format-align-center.svg" alt="">center selected</button><button id="saveLayout"><img class="ui-icon" src="icons/content-save-outline.svg" alt="">save layout</button><button id="openLayout"><img class="ui-icon" src="icons/folder-open-outline.svg" alt="">open layout</button><input type="file" id="layoutFile" accept="application/json,.json" hidden>
     <label for="copies">copies</label><input id="copies" type="number" min="1" max="20" value="1">
-    <button id="preview">preview</button><button id="print">print label</button><span id="status" role="status"></span>
+    <button id="preview"><img class="ui-icon" src="icons/eye-outline.svg" alt="">preview</button><button id="print"><img class="ui-icon" src="icons/printer-outline.svg" alt="">print label</button><span id="status" role="status"></span>
   </div>
   <div class="toolbar" id="toolbar">
     <span>Add:</span>
@@ -54,12 +54,12 @@
       <canvas id="canvas"></canvas>
     </div>
     <div class="sidebar">
-      <h2>📋 Elements</h2>
+      <h2>elements</h2>
       <div id="elementList" class="element-list">
         <div class="no-elements">Click a button above to add elements</div>
       </div>
       <div class="props" id="propsPanel">
-        <h2>⚙️ Properties</h2>
+        <h2>edit element</h2>
         <div id="propsContent" class="prop-group">
           <div class="no-elements">Select an element</div>
         </div>
@@ -69,10 +69,10 @@
 
   <details class="advanced"><summary>advanced layout YAML</summary><div class="yaml-wrap">
     <div class="yaml-header">
-      <h2>📄 YAML Output / Input</h2>
+      <h2>layout YAML</h2>
       <div>
-        <button class="btn" onclick="importYaml()" title="Paste YAML below and click Import">📥 Import</button>
-        <button class="btn copy" onclick="copyYaml()">📋 Copy</button>
+        <button class="btn" onclick="importYaml()" title="Paste YAML below and click Import">import</button>
+        <button class="btn copy" onclick="copyYaml()">copy</button>
       </div>
     </div>
     <textarea id="yaml-output" spellcheck="false">action: niimbot.print
@@ -88,11 +88,11 @@ target:
   <dialog id="previewDialog"><button id="closePreview">close</button><p>print raster after rotation</p><img id="previewImage" alt="rendered label preview"></dialog>
   <div class="coord-tooltip" id="coordTooltip"></div>
 
-  <script src="vendor/js-yaml.min.js?v=3"></script>
-  <script src="vendor/schema.js?v=3"></script>
-  <script src="profile.js?v=3"></script>
-  <script src="vendor/core.js?v=3"></script>
-  <script src="bridge.js?v=3"></script>
+  <script src="vendor/js-yaml.min.js?v=5"></script>
+  <script src="vendor/schema.js?v=5"></script>
+  <script src="profile.js?v=5"></script>
+  <script src="vendor/core.js?v=5"></script>
+  <script src="bridge.js?v=5"></script>
 </body>
 
 </html>

@@ -63,11 +63,7 @@ function parseSparklineValues(s) {
   return String(s || '').split(',').map(x => parseFloat(x.trim())).filter(n => !isNaN(n));
 }
 function yamlQuote(val) {
-  if (typeof val !== 'string') return val;
-  if (val.includes(':') || val.includes('#') || val.includes('{') || val.includes('"') || val.includes("'") || val.match(/^\s/) || val === '' || val.includes(',')) {
-    return `"${val.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
-  }
-  return val;
+  return typeof val === 'string' ? JSON.stringify(val) : val;
 }
 
 // Match python-barcode BaseWriter.calculate_size() and ImageWriter dpi=300 (mm2px)
@@ -766,7 +762,8 @@ function applyResize(el, sp, handle, dx, dy) {
   }
 }
 
-canvas.addEventListener('mousedown', e => {
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
   const { x: mx, y: my } = screenToCanvas(e);
   if (selectedId) {
     const sel = elements.find(el => el.id === selectedId);
@@ -805,7 +802,7 @@ canvas.addEventListener('mousedown', e => {
   refresh();
 });
 
-canvas.addEventListener('mousemove', e => {
+canvas.addEventListener('pointermove', e => {
   const { x: mx, y: my } = screenToCanvas(e);
   if (mx >= 0 && mx <= canvasW && my >= 0 && my <= canvasH) {
     tooltip.style.display = 'block';
@@ -872,11 +869,11 @@ canvas.addEventListener('mousemove', e => {
   refresh();
 });
 
-canvas.addEventListener('mouseup', () => {
+canvas.addEventListener('pointerup', () => {
   document.getElementById('canvasWrap').classList.remove('panning');
   dragging = null;
 });
-canvas.addEventListener('mouseleave', () => {
+canvas.addEventListener('pointercancel', () => {
   tooltip.style.display = 'none';
   document.getElementById('canvasWrap').classList.remove('panning');
   dragging = null;
@@ -897,7 +894,7 @@ canvas.addEventListener('wheel', e => {
 
 document.addEventListener('keydown', e => {
   if (e.key === 'Delete' || e.key === 'Backspace') {
-    if (selectedId && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT') {
+    if (selectedId && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) {
       removeElement(selectedId);
     }
   }
@@ -916,19 +913,20 @@ function renderElementList() {
   if (elements.length === 0) { list.innerHTML = '<div class="no-elements">Click a button above to add elements</div>'; return; }
   list.innerHTML = elements.map(el => `
 <div class="el-item ${el.id === selectedId ? 'selected' : ''}" onclick="selectedId=${el.id};refresh()">
-  <span class="el-type">${el.type}</span>
+  <span class="el-type">${({text:"text",text_fit:"text",new_multiline:"multiline",dlimg:"image",qrcode:"QR",icon:"icon"})[el.type]||el.type}</span>
   <span class="el-label">${escHtml(getElLabel(el))}</span>
   <span class="el-actions">
-    <button title="Move up" onclick="event.stopPropagation();moveElement(${el.id},'up')">↑</button>
-    <button title="Move down" onclick="event.stopPropagation();moveElement(${el.id},'down')">↓</button>
-    <button title="Duplicate" onclick="event.stopPropagation();duplicateElement(${el.id})">⧉</button>
-    <button title="Delete" onclick="event.stopPropagation();removeElement(${el.id})">✕</button>
+    <button title="Move up" onclick="event.stopPropagation();moveElement(${el.id},'up')"><img class="ui-icon" alt="" src="icons/arrow-up.svg"></button>
+    <button title="Move down" onclick="event.stopPropagation();moveElement(${el.id},'down')"><img class="ui-icon" alt="" src="icons/arrow-down.svg"></button>
+    <button title="Duplicate" onclick="event.stopPropagation();duplicateElement(${el.id})"><img class="ui-icon" alt="" src="icons/content-copy.svg"></button>
+    <button title="Delete" onclick="event.stopPropagation();removeElement(${el.id})"><img class="ui-icon" alt="" src="icons/trash-can-outline.svg"></button>
   </span>
 </div>`).join('');
 }
 
 function getElLabel(el) {
   const p = el.props;
+  if (el.type === 'dlimg') return p.url?.startsWith('data:') ? 'uploaded image' : 'image';
   if (p.value) return String(p.value).substring(0, 20);
   if (p.data) return String(p.data).substring(0, 20);
   if (p.data_entity) return p.data_entity;
@@ -938,30 +936,63 @@ function getElLabel(el) {
 
 function renderProps() {
   const panel = document.getElementById('propsContent');
-  const el = elements.find(e => e.id === selectedId);
-  if (!el) { panel.innerHTML = '<div class="no-elements">Select an element</div>'; return; }
-  const req = new Set(REQUIRED[el.type] || []);
-  let html = '';
-  for (const [key, val] of Object.entries(el.props)) {
-    if (EDITOR_ONLY_PROPS.has(key)) continue;
-    const meta = FIELD_META[key] || { t: 'str' };
-    const isReq = req.has(key);
-    const lbl = `<label${isReq ? ' class="required"' : ''}>${key}</label>`;
-    let input = '';
-    if (meta.t === 'num') {
-      let step = 'any'; let min = '';
-      if (key === 'module_width') { step = '0.1'; min = '0.1'; }
-      else if (['x', 'y', 'width', 'height', 'size', 'radius'].includes(key)) { step = '1'; }
-      else if (min === '') min = '0';
-      input = `<input type="number" value="${escHtml(String(val))}" step="${step}" min="${min}" onchange="updateProp(${el.id},'${key}',this.value,'num')">`;
-    }
-    else if (meta.t === 'bool') input = `<select onchange="updateProp(${el.id},'${key}',this.value,'bool')"><option value="true"${val ? 'selected' : ''}>true</option><option value="false"${!val ? 'selected' : ''}>false</option></select>`;
-    else if (meta.t === 'sel') input = `<select onchange="updateProp(${el.id},'${key}',this.value,'str')">${meta.opts.map(o => `<option${o == val ? ' selected' : ''}>${o}</option>`).join('')}</select>`;
-    else if (meta.t === 'color_sel') input = `<select onchange="updateProp(${el.id},'${key}',this.value,'str')"><option value=""${val === '' ? ' selected' : ''}>—</option><option value="white"${val === 'white' ? ' selected' : ''}>white</option><option value="black"${val === 'black' ? ' selected' : ''}>black</option><option value="red"${val === 'red' ? ' selected' : ''}>red</option><option value="yellow"${val === 'yellow' ? ' selected' : ''}>yellow</option><option value="blue"${val === 'blue' ? ' selected' : ''}>blue</option><option value="green"${val === 'green' ? ' selected' : ''}>green</option><option value="orange"${val === 'orange' ? ' selected' : ''}>orange</option></select>`;
-    else input = `<input type="text" value="${escHtml(String(val))}" onchange="updateProp(${el.id},'${key}',this.value,'str')">`;
-    html += `<div class="prop-row">${lbl}${input}</div>`;
+  const el = elements.find(item => item.id === selectedId);
+  panel.replaceChildren();
+  if (!el) {
+    const help=document.createElement('p'); help.className='empty-help';
+    help.textContent='Select an element on the label, or choose edit text.';
+    panel.append(help); return;
   }
-  panel.innerHTML = html;
+  const labels={value:el.type==='icon'?'icon':'label text',data:'content',size:'text size',min_size:'minimum text size',align:'horizontal alignment',valign:'vertical alignment',x:'left position (px)',y:'top position (px)',width:'width (px)',height:'height (px)',xsize:'image width (px)',ysize:'image height (px)',url:'image source',rotate:'element rotation',mode:'image fitting',font:'font',color:'color',stroke_width:'outline width',stroke_fill:'outline color',fit:'text fitting',max_lines:'maximum lines',spacing:'line spacing'};
+  const advanced=document.createElement('details');advanced.className='property-details';
+  const summary=document.createElement('summary');summary.textContent='position & advanced';advanced.append(summary);
+  const primary=new Set(['value','data','size','align','valign','font','rotate','mode','xsize','ysize']);
+  const apply=(key,value,type)=>{
+    if(type==='num') {const number=Number(value);if(!Number.isFinite(number))return;el.props[key]=number;}
+    else if(type==='bool')el.props[key]=value==='true';
+    else el.props[key]=value;
+    drawCanvas();renderElementList();renderYaml();
+  };
+  for(const key of ['value','data',...Object.keys(el.props).filter(key=>!['value','data'].includes(key))]) {
+    if(!(key in el.props)||EDITOR_ONLY_PROPS.has(key))continue;
+    const value=el.props[key];
+    const row=document.createElement('div');row.className='property-field';
+    const label=document.createElement('label');label.textContent=labels[key]||key.replaceAll('_',' ');
+    const id=key==='value'&&el.type!=='icon'?'labelText':`property-${el.id}-${key}`;
+    label.htmlFor=id;row.append(label);
+    let input;
+    const isText=key==='value'&&el.type!=='icon';
+    if(isText) {
+      row.classList.add('text-field');input=document.createElement('textarea');input.rows=3;input.placeholder='type your label text here';
+    } else if(key==='url' && String(value).startsWith('data:')) {
+      const note=document.createElement('p');note.textContent='uploaded image';note.className='field-hint';row.append(note);advanced.append(row);continue;
+    } else {
+      const choices=key==='font'?['ppb.ttf','rbm.ttf']:key==='rotate'?[0,90,180,270]:key==='color'||key==='stroke_fill'?['black','white','']:FIELD_META[key]?.opts;
+      if(choices) {
+        input=document.createElement('select');
+        for(const option of choices){const optionLabel=key==='font'?(option==='ppb.ttf'?'default':'alternative'):key==='rotate'?`${option}°`:option===''?'none':String(option);input.add(new Option(optionLabel,String(option)));}
+      } else {
+        input=document.createElement('input');input.type=FIELD_META[key]?.t==='num'?'number':'text';
+        if(input.type==='number'){input.step=['module_width','module_height'].includes(key)?'0.1':'1';}
+      }
+    }
+    input.id=id;input.value=String(value??'');
+    const kind=FIELD_META[key]?.t==='num'?'num':FIELD_META[key]?.t==='bool'?'bool':'str';
+    input.addEventListener(input.tagName==='SELECT'?'change':'input',()=>apply(key,input.value,kind));
+    row.append(input);
+    if(isText){const hint=document.createElement('p');hint.className='field-hint';hint.textContent='updates on the label as you type';row.append(hint);}
+    if(key==='value'&&el.type==='icon') {
+      const grid=document.createElement('div');grid.className='icon-choices';
+      for(const name of ['home-outline','label-outline','lightbulb-outline','power-plug-outline','wifi','water-outline','food-outline','cable-data']) {
+        const button=document.createElement('button');button.type='button';button.title=name.replaceAll('-',' ');button.setAttribute('aria-label',button.title);
+        const image=document.createElement('img');image.src=`icons/${name}.svg`;image.alt='';image.className='ui-icon';button.append(image);
+        button.onclick=()=>{input.value='mdi:'+name;apply(key,input.value,'str');};grid.append(button);
+      }
+      row.append(grid);
+    }
+    (primary.has(key)?panel:advanced).append(row);
+  }
+  panel.append(advanced);
 }
 
 function escHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -1118,6 +1149,7 @@ function renderYaml(force = false) {
         });
       }
 
+      selectedId = elements.find(el => ['text','text_fit','new_multiline'].includes(el.type))?.id ?? elements[0]?.id ?? null;
       if (PROFILE.canvas.mode === 'preset' && PROFILE.canvas.rotationAffectsCanvas) {
         applyRotation();
       } else {
@@ -1167,12 +1199,13 @@ function renderYaml(force = false) {
   function buildToolbar() {
     const bar = document.getElementById('toolbar');
     if (!bar || !PROFILE.toolbar) return;
-    bar.innerHTML = '<span>Add:</span>';
+    bar.innerHTML = '<span>add element</span>';
     PROFILE.toolbar.forEach(item => {
       if (!ELEMENT_DEFAULTS[item.type]) return;
       const btn = document.createElement('button');
       btn.className = 'btn';
-      btn.textContent = item.label;
+      const image=document.createElement('img');image.src=`icons/${item.icon}.svg`;image.alt='';image.className='ui-icon';
+      btn.append(image,document.createTextNode(item.label));
       btn.addEventListener('click', () => addElement(item.type));
       bar.appendChild(btn);
     });
@@ -1229,6 +1262,12 @@ function renderYaml(force = false) {
 
   // Expose for inline HTML handlers (element list / toolbar fallbacks)
   window.labelEditor = {
+    editText: () => {
+      let el = elements.find(el => el.id === selectedId && ['text','text_fit','new_multiline'].includes(el.type));
+      el ||= elements.find(el => ['text','text_fit','new_multiline'].includes(el.type));
+      if (!el) {addElement('text_fit');el=elements.find(el=>el.id===selectedId);}
+      selectedId=el.id;refresh();document.getElementById('labelText')?.focus();
+    },
     getDocument: () => jsyaml.load(document.getElementById('yaml-output').value),
     loadDocument: doc => {
       document.getElementById('yaml-output').value = jsyaml.dump(doc);
@@ -1277,14 +1316,14 @@ function renderYaml(force = false) {
         const [w, h] = deviceSelect.value.split(',').map(Number);
         deviceW = w; deviceH = h;
       }
-      document.querySelector('.header h1').textContent += ` v${EDITOR_VERSION}`;
+
       applyRotation();
     } else {
       const wEl = document.getElementById('widthInput');
       const hEl = document.getElementById('heightInput');
       canvasW = parseInt((wEl && wEl.value) || String(PROFILE.canvas.defaultWidth), 10);
       canvasH = parseInt((hEl && hEl.value) || String(PROFILE.canvas.defaultHeight), 10);
-      document.querySelector('.header h1').textContent += ` v${EDITOR_VERSION}`;
+
       updateScale();
       refresh();
     }

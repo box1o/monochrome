@@ -6,7 +6,7 @@ Optional visual dashboard editor using the installed `marklife` Home Assistant i
 
 - Install `eigger/hass-marklife` and configure your printer first.
 - Copy `editor/` to HA `/config/www/mono-label-editor/`.
-- Copy `editor-card.js` to `/config/www/mono-label-editor-card.js` and register `/local/mono-label-editor-card.js?v=3` as a JavaScript module resource.
+- Copy `editor-card.js` to `/config/www/mono-label-editor-card.js` and register `/local/mono-label-editor-card.js?v=5` as a JavaScript module resource.
 - Add a card with `type: custom:mono-label-editor` and the configured printer's `device_id`.
 - `home-assistant.yaml` contains the optional quick-text helper/script for this installation. Change its device target when deploying elsewhere, then reload scripts and input texts.
 
