@@ -1299,7 +1299,8 @@ function renderYaml(force = false) {
         if(!el)return item;
         const bb=getBBox(el);
         if(![bb.x,bb.y,bb.w,bb.h].every(Number.isFinite)||bb.w<=0||bb.h<=0)throw Error('Element has invalid dimensions.');
-        if(bb.x<0||bb.y<0||bb.x+bb.w>canvasW+.01||bb.y+bb.h>canvasH+.01)throw Error('An element is outside the label. Move it or reduce its size.');
+        // Oversized layout boxes are valid: the final label raster clips at its edges.
+        // Do not reject visible ink because invisible padding extends outside the label.
         if(item.type==='dlimg'&&(!imageCache[item.url]?.naturalWidth))throw Error('Image is still loading or unavailable.');
         if(item.type==='text_fit'){
           const raster=document.createElement('canvas');raster.width=Math.round(item.width);raster.height=Math.round(item.height);
