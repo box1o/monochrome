@@ -6,7 +6,7 @@ Optional visual dashboard editor using the installed `marklife` Home Assistant i
 
 - Install `eigger/hass-marklife` and configure your printer first.
 - Copy `editor/` to HA `/config/www/mono-label-editor/`.
-- Copy `editor-card.js` to `/config/www/mono-label-editor-card.js` and register `/local/mono-label-editor-card.js?v=10` as a JavaScript module resource.
+- Copy `editor-card.js` to `/config/www/mono-label-editor-card.js` and register `/local/mono-label-editor-card.js?v=11` as a JavaScript module resource.
 - Add a card with `type: custom:mono-label-editor` and the configured printer's `device_id`.
 - `home-assistant.yaml` contains the optional quick-text helper/script for this installation. Change its device target when deploying elsewhere, then reload scripts and input texts.
 
@@ -27,3 +27,7 @@ Run `node scripts/label-printer/tests/geometry.cjs` for geometry, bounds, explic
 ## Icons and SVG artwork
 
 Choose **icon**, search by name (or `mdi:` name), then select a result. The same picker is available from an icon’s properties. The full catalog stays local. Pictogrammers, Lucide and Tabler links provide additional SVG sources; respect the chosen library’s license. Use **paste SVG** or **upload image** to import static SVG paths, shapes or text. Scripts, external resources, stylesheets, embedded HTML and active content are rejected. SVG markup is decoded in an isolated image context and rasterized to PNG before it becomes a label element; it is never inserted as page markup. Pasted SVG is limited to 256 KB and the raster to 512 pixels on its longest edge.
+
+## Sticker print margin
+
+The default print margin is 1 mm. A shared geometry calculation uniformly scales and centers the design within that inset, preserving proportions; the editor and exact preview use the same fit. Physical media dimensions remain unchanged. Printing first renders the logical drawing, then sends the fitted raster at rotation zero (the raster is already rotated); the margin is applied exactly once. Set the margin to zero for the original edge-to-edge output, or increase it for a cartridge with less printable space. Browser zoom does not represent physical millimeters on screen.

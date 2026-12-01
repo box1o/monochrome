@@ -303,9 +303,12 @@ function getBBox(el) {
 }
 
 // === DRAWING ===
+function printFit(){return window.LabelGeometry.fit(canvasW,canvasH,(Number(document.getElementById('printMargin')?.value)||0)*8);}
+
 function screenToCanvas(e) {
   const rect = canvas.getBoundingClientRect();
-  return { x: (e.clientX - rect.left - panX) / viewScale, y: (e.clientY - rect.top - panY) / viewScale };
+  const fit=printFit();
+  return {x:((e.clientX-rect.left-panX)/viewScale-fit.x)/fit.scale,y:((e.clientY-rect.top-panY)/viewScale-fit.y)/fit.scale};
 }
 
 function drawCanvas() {
@@ -327,6 +330,9 @@ function drawCanvas() {
   ctx.lineWidth = 0.3;
   for (let x = 0; x <= canvasW; x += 10) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvasH); ctx.stroke(); }
   for (let y = 0; y <= canvasH; y += 10) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvasW, y); ctx.stroke(); }
+  const fit=printFit();
+  ctx.save();ctx.translate(fit.x,fit.y);ctx.scale(fit.scale,fit.scale);
+  ctx.beginPath();ctx.rect(0,0,canvasW,canvasH);ctx.clip();
   elements.forEach(el => {
     if (!el.props.visible) { ctx.globalAlpha = 0.3; }
     drawElement(el);
@@ -361,6 +367,9 @@ function drawCanvas() {
     }
   }
   ctx.restore();
+  ctx.restore();
+  const note=document.querySelector('.canvas-note');
+  if(note)note.textContent=`${canvasW/8} × ${canvasH/8} mm · ${Number(document.getElementById('printMargin')?.value)||0} mm print margin`;
 }
 
 function drawFittedText(target,p) {
@@ -1280,6 +1289,7 @@ function renderYaml(force = false) {
     }
   }
 
+  document.getElementById('printMargin')?.addEventListener('change',refresh);
   window.addEventListener('resize', () => { updateScale(); refresh(); });
 
   // Expose for inline HTML handlers (element list / toolbar fallbacks)

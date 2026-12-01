@@ -6,6 +6,8 @@ const nodes=new Map();
 const context=new Proxy({measureText:()=>({width:10}),getTransform:()=>({})},{get:(o,k)=>o[k]||(()=>{})});
 function node(id){if(!nodes.has(id))nodes.set(id,{value:id==='rotateSelect'?'90':id==='densityInput'?'2':'white',style:{},clientWidth:800,clientHeight:400,classList:{add(){},remove(){}},addEventListener(){},getContext:()=>context,append(){},appendChild(){},replaceChildren(){},querySelector(){return null},add(){},setAttribute(){}});return nodes.get(id);}
 const sandbox={console,Event:class{},Option:class{},window:{addEventListener(){},dispatchEvent(){}},document:{addEventListener(){},getElementById:node,querySelector:()=>node('h1'),createTextNode:text=>text,createElement:()=>node(Math.random())},getComputedStyle:()=>({getPropertyValue:()=>''}),fetch:()=>Promise.reject(),Image:class{},Path2D:class{},alert(){}};
+sandbox.window.LabelGeometry=require('../editor/geometry.js');
+node('printMargin').value='0';
 vm.createContext(sandbox);
 for(const f of ['vendor/schema.js','profile.js'])vm.runInContext(fs.readFileSync(root+f,'utf8'),sandbox);
 let src=fs.readFileSync(root+'vendor/core.js','utf8');
@@ -27,3 +29,7 @@ assert.equal(a.drawFittedText(target,{value:'test',x:8,y:8,width:224,height:80,s
 assert.deepEqual(draws[0],['test',102,53]);
 assert.equal(draws[0][1]-2+40/2,120);assert.equal(draws[0][2]-15+20/2,48);
 assert.equal(a.drawFittedText(target,{value:'test',x:0,y:0,width:10,height:10,size:8,min_size:8}),false);
+
+const fit=require('../editor/geometry.js').fit;
+for(const [w,h] of [[240,96],[96,240],[400,96]]){const box=fit(w,h,8);assert.ok(box.x>=8&&box.y>=8);assert.ok(box.x+box.width<=w-8+1e-8);assert.ok(box.y+box.height<=h-8+1e-8);assert.equal(box.width/box.height,w/h);}
+assert.equal(fit(240,96,0).scale,1);

@@ -10,7 +10,9 @@
   }
   byId('preset').add(new Option('custom cartridge','custom'));
   byId('preset').value = '12,30';
-  let busy = false, saveTimer, currentRequest = 0;
+  let busy = false, saveTimer, currentRequest = 0, pending, phase;
+  try{const margin=Number(localStorage.getItem('mono-label-margin'));if(localStorage.getItem('mono-label-margin')!==null&&margin>=0&&margin<=3)byId('printMargin').value=margin;}catch{}
+  byId('printMargin').addEventListener('change',()=>{try{localStorage.setItem('mono-label-margin',byId('printMargin').value);}catch{}});
   const message = text => { byId('status').textContent = text; };
   function syncSize() {
     const doc = editor.getDocument();
@@ -88,7 +90,10 @@
     try {
       const data=editor.getPrintDocument().data;
       if(!Array.isArray(data.payload)||!data.payload.length)throw Error('Add text, an icon or an image first.');
-      data.copies=Number(byId('copies').value); data.density=Number(byId('densityInput').value); data.paper_type='gap'; data.preview=preview;
+      data.copies=Number(byId('copies').value); data.density=Number(byId('densityInput').value); data.paper_type='gap'; data.preview=true;
+      const margin=Number(byId('printMargin').value)*8;
+      window.LabelGeometry.fit(data.width,data.height,margin);
+      pending={preview,margin,copies:data.copies,density:data.density};phase='render';
       busy=true; byId('print').disabled=byId('preview').disabled=true;
       message(preview?'Rendering exact print preview…':'Printing…');
       parent.postMessage({type:'mono-label-request',id:++currentRequest,data},location.origin);
@@ -97,7 +102,7 @@
   byId('print').onclick=()=>request(false);
   byId('preview').onclick=()=>request(true);
   byId('closePreview').onclick=()=>byId('previewDialog').close();
-  window.addEventListener('message',event=>{
+  window.addEventListener('message',async event=>{
     if(event.origin!==location.origin||event.source!==parent)return;
     const msg=event.data;
     if(msg?.type==='mono-label-theme') {
@@ -105,11 +110,23 @@
       return;
     }
     if(msg?.type!=='mono-label-response'||msg.id!==currentRequest)return;
-    busy=false; byId('print').disabled=byId('preview').disabled=false;
-    if(msg.error){message(msg.error);return;}
-    if(msg.preview && msg.image?.startsWith('data:image/png;base64,')) {
-      byId('previewImage').src=msg.image; byId('previewDialog').showModal(); message('Preview only — no label printed.');
-    } else message('Print sent successfully.');
+    const finish=()=>{busy=false;byId('print').disabled=byId('preview').disabled=false;};
+    if(msg.error){finish();message(msg.error);return;}
+    if(phase==='print'){finish();message('Print sent successfully.');return;}
+    try{
+      if(!msg.image?.startsWith('data:image/png;base64,'))throw Error('The printer renderer returned no image.');
+      const image=new Image();await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('Cannot decode print preview.'));image.src=msg.image;});
+      const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+      const fit=window.LabelGeometry.fit(canvas.width,canvas.height,pending.margin);
+      const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,fit.x,fit.y,fit.width,fit.height);
+      const raster=canvas.toDataURL('image/png');
+      if(pending.preview){byId('previewImage').src=raster;byId('previewDialog').showModal();finish();message('Preview includes the print margin — no label printed.');}
+      else{
+        phase='print';message('Printing fitted label…');
+        parent.postMessage({type:'mono-label-request',id:++currentRequest,data:{width:canvas.width,height:canvas.height,rotate:0,copies:pending.copies,density:pending.density,paper_type:'gap',preview:false,payload:[{type:'dlimg',url:raster,x:0,y:0,xsize:canvas.width,ysize:canvas.height,mode:'stretch'}]}},location.origin);
+      }
+    }catch(error){finish();message(error.message);}
+
   });
   try {
     const saved=localStorage.getItem(draftKey);
