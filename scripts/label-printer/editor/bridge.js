@@ -1,0 +1,114 @@
+/* Local adapter for the upstream imagespec editor. No tokens or Bluetooth here. */
+(() => {
+  'use strict';
+  const byId = id => document.getElementById(id);
+  const editor = window.labelEditor;
+  const draftKey = 'mono-label-editor-draft-v1';
+  const presets = [[12,20],[12,30],[12,40],[12,50],[12,60],[14,30],[14,40],[14,50],[15,30],[15,40],[15,50]];
+  for (const [width,length] of presets) {
+    byId('preset').add(new Option(`${width} × ${length} mm`,`${width},${length}`));
+  }
+  byId('preset').add(new Option('custom cartridge','custom'));
+  byId('preset').value = '12,30';
+  let busy = false, saveTimer, currentRequest = 0;
+  const message = text => { byId('status').textContent = text; };
+  function syncSize() {
+    const doc = editor.getDocument();
+    const width = Math.round(doc.data.height / 8 * 10) / 10;
+    const length = Math.round(doc.data.width / 8 * 10) / 10;
+    byId('widthMm').value = width;
+    byId('lengthMm').value = length;
+    byId('preset').value = presets.some(p => p[0] === width && p[1] === length) ? `${width},${length}` : 'custom';
+  }
+  function resize(width,length) {
+    if (!Number.isFinite(width) || !Number.isFinite(length) || width < 6 || width > 48 || length < 10 || length > 200) {
+      message('Use 6–48 mm width and 10–200 mm length; match the loaded cartridge.');
+      return;
+    }
+    for (const [id,value] of [['widthInput',Math.round(length*8)],['heightInput',Math.round(width*8)]]) {
+      byId(id).value = value;
+      byId(id).dispatchEvent(new Event('change'));
+    }
+    syncSize();
+    message('Size updated. Check that existing elements fit inside the label.');
+  }
+  byId('preset').addEventListener('change', () => {
+    if (byId('preset').value !== 'custom') resize(...byId('preset').value.split(',').map(Number));
+  });
+  for (const id of ['widthMm','lengthMm']) byId(id).addEventListener('change', () => resize(Number(byId('widthMm').value),Number(byId('lengthMm').value)));
+  window.addEventListener('layout-changed', () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try { localStorage.setItem(draftKey,JSON.stringify(editor.getDocument())); } catch { /* Export remains available if storage is full. */ }
+    }, 400);
+  });
+  byId('uploadImage').onclick = () => byId('imageFile').click();
+  byId('imageFile').onchange = async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    try {
+      if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > 5*1024*1024) throw Error('Choose a PNG, JPEG or WebP smaller than 5 MB.');
+      const image = await createImageBitmap(file);
+      const scale = Math.min(1,512/Math.max(image.width,image.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1,Math.round(image.width*scale)); canvas.height = Math.max(1,Math.round(image.height*scale));
+      const ctx = canvas.getContext('2d'); ctx.fillStyle = 'white'; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.drawImage(image,0,0,canvas.width,canvas.height); image.close();
+      const size = Math.min(64,Number(byId('heightInput').value)-16);
+      editor.addImage(canvas.toDataURL('image/png'),size,size);
+      message('Image added. Drag it on the label; adjust its size in properties.');
+    } catch (error) { message(error.message); }
+    event.target.value = '';
+  };
+  function download(name,text) {
+    const url = URL.createObjectURL(new Blob([text],{type:'application/json'}));
+    const link = document.createElement('a'); link.href=url; link.download=name; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  byId('centerSelected').onclick = () => {try {editor.centerSelected(); message('Element centered on label.');} catch(error){message(error.message);}};
+  byId('saveLayout').onclick = () => download('label-layout.json',JSON.stringify(editor.getDocument(),null,2));
+  byId('openLayout').onclick = () => byId('layoutFile').click();
+  byId('layoutFile').onchange = async event => {
+    try {
+      const file=event.target.files[0]; if(!file)return;
+      if(file.size>1024*1024)throw Error('Layout must be smaller than 1 MB.');
+      const doc=JSON.parse(await file.text());
+      if(!doc.data || !Array.isArray(doc.data.payload))throw Error('Invalid label layout.');
+      editor.loadDocument(doc); syncSize(); message('Layout loaded.');
+    } catch(error) {message(error.message);}
+    event.target.value='';
+  };
+  function request(preview) {
+    if(busy)return;
+    try {
+      const data=editor.getDocument().data;
+      if(!Array.isArray(data.payload)||!data.payload.length)throw Error('Add text, an icon or an image first.');
+      data.copies=Number(byId('copies').value); data.density=Number(byId('densityInput').value); data.paper_type='gap'; data.preview=preview;
+      busy=true; byId('print').disabled=byId('preview').disabled=true;
+      message(preview?'Rendering exact print preview…':'Printing…');
+      parent.postMessage({type:'mono-label-request',id:++currentRequest,data},location.origin);
+    } catch(error) {message(error.message);}
+  }
+  byId('print').onclick=()=>request(false);
+  byId('preview').onclick=()=>request(true);
+  byId('closePreview').onclick=()=>byId('previewDialog').close();
+  window.addEventListener('message',event=>{
+    if(event.origin!==location.origin||event.source!==parent)return;
+    const msg=event.data;
+    if(msg?.type==='mono-label-theme') {
+      for(const [key,value] of Object.entries(msg.values))document.documentElement.style.setProperty(key,value);
+      return;
+    }
+    if(msg?.type!=='mono-label-response'||msg.id!==currentRequest)return;
+    busy=false; byId('print').disabled=byId('preview').disabled=false;
+    if(msg.error){message(msg.error);return;}
+    if(msg.preview && msg.image?.startsWith('data:image/png;base64,')) {
+      byId('previewImage').src=msg.image; byId('previewDialog').showModal(); message('Preview only — no label printed.');
+    } else message('Print sent successfully.');
+  });
+  try {
+    const saved=localStorage.getItem(draftKey);
+    if(saved)editor.loadDocument(JSON.parse(saved));
+    else editor.loadDocument({action:'marklife.print',data:{width:240,height:96,rotate:90,density:2,payload:[{type:'text_fit',value:'home assistant',font:'ppb.ttf',x:8,y:8,width:224,height:80,align:'center',valign:'middle',size:28,min_size:10}]}});
+  } catch { message('Could not restore the previous draft.'); }
+  syncSize();
+  parent.postMessage({type:'mono-label-ready'},location.origin);
+})();

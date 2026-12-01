@@ -1,0 +1,35 @@
+input_text:
+  label_printer_text:
+    name: label text
+    max: 80
+    icon: mdi:form-textbox
+script:
+  label_printer_print:
+    alias: print label
+    icon: mdi:printer
+    mode: single
+    sequence:
+      - condition: template
+        value_template: "{{ states('input_text.label_printer_text') | trim not in ['', 'unknown', 'unavailable'] }}"
+      - action: marklife.print
+        target:
+          device_id: 87d4b978327047eb37333021cee4bda8
+        data:
+          width: 240
+          height: 96
+          rotate: 90
+          density: 2
+          paper_type: gap
+          copies: 1
+          payload:
+            - type: text_fit
+              value: "{{ states('input_text.label_printer_text') }}"
+              x: 8
+              y: 8
+              width: 224
+              height: 80
+              align: center
+              valign: middle
+              size: 28
+              min_size: 10
+              font: ppb.ttf

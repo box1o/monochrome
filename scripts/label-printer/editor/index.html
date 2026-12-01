@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>label editor</title>
+  <link rel="stylesheet" href="vendor/editor.css?v=3">
+  <link rel="stylesheet" href="theme.css?v=3">
+</head>
+
+<body>
+
+  <div class="header">
+    <h1>⬡ label editor <span style="font-size:11px;color:var(--text2)">imagespec</span></h1>
+    <div class="separator"></div>
+    <label for="preset">label size</label><select id="preset"></select>
+    <label for="lengthMm">length (mm)</label><input id="lengthMm" type="number" min="10" max="200" value="30">
+    <label for="widthMm">width (mm)</label><input id="widthMm" type="number" min="6" max="48" value="12">
+    <span class="pixel-settings">
+    <label>Label Size (px)</label>
+    <input id="widthInput" type="number" min="10" max="1600" value="240" /> ×
+    <input id="heightInput" type="number" min="10" max="1600" value="96" />
+    </span><label>Background</label>
+    <select id="bgSelect">
+      <option value="white">White</option>
+      <option value="black">Black</option>
+
+
+    </select>
+    <label>Rotate</label>
+    <select id="rotateSelect">
+      <option value="0">0°</option>
+      <option value="90" selected>90°</option>
+      <option value="180">180°</option>
+      <option value="270">270°</option>
+    </select>
+    <label>Density</label>
+    <input id="densityInput" type="number" min="1" max="3" value="2" />
+  </div>
+
+  <div class="actions">
+    <button id="uploadImage">upload image</button><input type="file" id="imageFile" accept="image/png,image/jpeg,image/webp" hidden>
+    <button id="centerSelected">center selected</button><button id="saveLayout">save layout</button><button id="openLayout">open layout</button><input type="file" id="layoutFile" accept="application/json,.json" hidden>
+    <label for="copies">copies</label><input id="copies" type="number" min="1" max="20" value="1">
+    <button id="preview">preview</button><button id="print">print label</button><span id="status" role="status"></span>
+  </div>
+  <div class="toolbar" id="toolbar">
+    <span>Add:</span>
+  </div>
+
+  <div class="main">
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="canvas"></canvas>
+    </div>
+    <div class="sidebar">
+      <h2>📋 Elements</h2>
+      <div id="elementList" class="element-list">
+        <div class="no-elements">Click a button above to add elements</div>
+      </div>
+      <div class="props" id="propsPanel">
+        <h2>⚙️ Properties</h2>
+        <div id="propsContent" class="prop-group">
+          <div class="no-elements">Select an element</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <details class="advanced"><summary>advanced layout YAML</summary><div class="yaml-wrap">
+    <div class="yaml-header">
+      <h2>📄 YAML Output / Input</h2>
+      <div>
+        <button class="btn" onclick="importYaml()" title="Paste YAML below and click Import">📥 Import</button>
+        <button class="btn copy" onclick="copyYaml()">📋 Copy</button>
+      </div>
+    </div>
+    <textarea id="yaml-output" spellcheck="false">action: niimbot.print
+data:
+  width: 400
+  height: 240
+  payload: []
+target:
+  device_id: &lt;your device&gt;</textarea>
+  </div>
+
+  </details>
+  <dialog id="previewDialog"><button id="closePreview">close</button><p>print raster after rotation</p><img id="previewImage" alt="rendered label preview"></dialog>
+  <div class="coord-tooltip" id="coordTooltip"></div>
+
+  <script src="vendor/js-yaml.min.js?v=3"></script>
+  <script src="vendor/schema.js?v=3"></script>
+  <script src="profile.js?v=3"></script>
+  <script src="vendor/core.js?v=3"></script>
+  <script src="bridge.js?v=3"></script>
+</body>
+
+</html>
