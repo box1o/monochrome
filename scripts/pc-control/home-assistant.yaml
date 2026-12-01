@@ -29,14 +29,21 @@ script:
   skidsteer_close_application:
     alias: close pc application
     icon: mdi:close
-    mode: single
+    mode: queued
+    max: 10
+    fields:
+      application:
+        name: application
+        selector:
+          text:
+            multiline: false
     description: Request a normal close of the selected running application on skidsteer.
       Unsaved-work prompts may keep its windows open. Does not force-kill processes.
     sequence:
     - action: rest_command.skidsteer_pc
       data:
         command: close_app
-        level: "{{ states('select.skidsteer_application') }}"
+        level: "{{ application | default(states('select.skidsteer_application')) }}"
       response_variable: result
     - if: '{{ result.status != 200 }}'
       then:
