@@ -1,0 +1,24 @@
+[Unit]
+Description=Monochrome ASUS fan controller for %i
+ConditionPathExists=/sys/devices/platform/asus-nb-wmi
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/lib/mono-fans/fan_service.py --user %i
+RuntimeDirectory=mono-fans
+RuntimeDirectoryMode=0755
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE
+MemoryMax=48M
+TasksMax=8
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

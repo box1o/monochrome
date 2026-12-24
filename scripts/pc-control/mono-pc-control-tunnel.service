@@ -1,0 +1,16 @@
+[Unit]
+Description=Encrypted Home Assistant connection for Monochrome PC controls
+After=network-online.target mono-pc-control.service
+Wants=network-online.target mono-pc-control.service
+ConditionPathExists=%h/.config/mono/pc-control-tunnel.env
+
+[Service]
+EnvironmentFile=%h/.config/mono/pc-control-tunnel.env
+ExecStart=/usr/bin/ssh -NT -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=20 -o ServerAliveCountMax=3 -o IdentitiesOnly=yes -i %h/.ssh/mono-pc-control -R 127.0.0.1:18790:127.0.0.1:18790 ${PC_CONTROL_SSH_TARGET}
+Restart=always
+RestartSec=10
+NoNewPrivileges=yes
+UMask=0077
+
+[Install]
+WantedBy=default.target

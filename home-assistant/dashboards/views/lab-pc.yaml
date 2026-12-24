@@ -1,0 +1,302 @@
+title: lab pc
+path: lab-pc
+subview: true
+type: panel
+cards:
+  - type: custom:pin-lock-card
+    title: pc controls
+    codes: !secret 'mono_pc_codes'
+    relock_seconds: 600
+    mask_input: true
+    hint: enter pc pin
+    max_width: 100%
+    grid_options:
+      columns: 12
+      rows: auto
+    card:
+      type: custom:mono-pc-layout
+      cards:
+        - type: vertical-stack
+          cards:
+            - type: heading
+              heading: display & sound
+              icon: mdi:monitor-speaker
+            - type: entities
+              show_header_toggle: false
+              entities:
+                - entity: sensor.skidsteer_pc
+                  name: status
+                  icon: mdi:desktop-tower-monitor
+                - entity: sensor.skidsteer_battery
+                  name: battery
+                - entity: sensor.skidsteer_charging_status
+                  name: charging
+                - entity: number.skidsteer_laptop_brightness
+                  name: laptop brightness
+                - entity: number.skidsteer_monitor_brightness
+                  name: monitor brightness
+                - entity: number.skidsteer_pc_volume
+                  name: volume
+                - entity: select.skidsteer_power_profile
+                  name: power profile
+        - type: vertical-stack
+          cards:
+            - type: heading
+              heading: power
+              icon: mdi:power
+            - type: grid
+              columns: 3
+              square: false
+              cards:
+                - type: tile
+                  entity: script.skidsteer_displays_on
+                  name: screens on
+                  icon: mdi:monitor
+                  color: blue
+                  hide_state: true
+                  tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_displays_on
+                  icon_tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_displays_on
+                - type: tile
+                  entity: script.skidsteer_displays_off
+                  name: screens off
+                  icon: mdi:monitor-off
+                  color: grey
+                  hide_state: true
+                  tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_displays_off
+                  icon_tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_displays_off
+                - type: tile
+                  entity: script.skidsteer_lock
+                  name: lock
+                  icon: mdi:lock
+                  color: blue
+                  hide_state: true
+                  tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_lock
+                  icon_tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_lock
+                - type: tile
+                  entity: script.skidsteer_suspend
+                  name: sleep
+                  icon: mdi:power-sleep
+                  color: purple
+                  hide_state: true
+                  tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_suspend
+                  icon_tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_suspend
+                - type: tile
+                  entity: script.skidsteer_reboot
+                  name: reboot
+                  icon: mdi:restart
+                  color: amber
+                  hide_state: true
+                  tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_reboot
+                  icon_tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_reboot
+                - type: tile
+                  entity: script.skidsteer_shutdown
+                  name: shutdown
+                  icon: mdi:power
+                  color: red
+                  hide_state: true
+                  tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_shutdown
+                  icon_tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_shutdown
+        - type: vertical-stack
+          cards:
+            - type: heading
+              heading: cooling
+              icon: mdi:fan
+            - type: entities
+              show_header_toggle: false
+              entities:
+                - entity: select.skidsteer_fan_mode
+                  name: fan mode
+                - entity: number.skidsteer_fan_speed
+                  name: manual speed
+        - type: vertical-stack
+          cards:
+            - type: heading
+              heading: media
+              icon: mdi:music
+            - type: tile
+              entity: sensor.skidsteer_media
+              name: now playing
+              icon: mdi:music
+              color: primary
+              tap_action:
+                action: more-info
+            - type: grid
+              columns: 3
+              square: false
+              cards:
+                - type: tile
+                  entity: script.skidsteer_media_previous
+                  name: previous
+                  icon: mdi:skip-previous
+                  hide_state: true
+                  tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_media_previous
+                  icon_tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_media_previous
+                  color: cyan
+                - type: tile
+                  entity: script.skidsteer_media_play_pause
+                  name: play / pause
+                  icon: mdi:play-pause
+                  hide_state: true
+                  tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_media_play_pause
+                  icon_tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_media_play_pause
+                  color: cyan
+                - type: tile
+                  entity: script.skidsteer_media_next
+                  name: next
+                  icon: mdi:skip-next
+                  hide_state: true
+                  tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_media_next
+                  icon_tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_media_next
+                  color: cyan
+                - type: tile
+                  entity: script.skidsteer_media_play
+                  name: play
+                  icon: mdi:play
+                  hide_state: true
+                  tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_media_play
+                  icon_tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_media_play
+                  color: cyan
+                - type: tile
+                  entity: script.skidsteer_media_pause
+                  name: pause
+                  icon: mdi:pause
+                  hide_state: true
+                  tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_media_pause
+                  icon_tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_media_pause
+                  color: cyan
+                - type: tile
+                  entity: script.skidsteer_media_stop
+                  name: stop
+                  icon: mdi:stop
+                  hide_state: true
+                  tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_media_stop
+                  icon_tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_media_stop
+                  color: cyan
+        - type: vertical-stack
+          cards:
+            - type: heading
+              heading: system
+              icon: mdi:chart-box-outline
+            - type: custom:mono-pc-metrics
+              service: skidsteer_metrics
+              status_entity: sensor.skidsteer_pc
+        - type: vertical-stack
+          cards:
+            - type: heading
+              heading: applications
+              icon: mdi:application-outline
+            - type: custom:mono-pc-applications
+              entity: sensor.skidsteer_pc
+              script: skidsteer_close_application
+              columns: 3
+        - type: vertical-stack
+          cards:
+            - type: heading
+              heading: scripts
+              icon: mdi:script-text-outline
+            - type: entities
+              show_header_toggle: false
+              entities:
+                - entity: input_select.pc_preset
+                  name: preset
+                - entity: input_text.pc_preset_message
+                  name: message / prompt
+                - entity: input_select.pc_preset_delay
+                  name: run after
+            - type: conditional
+              conditions:
+                - condition: state
+                  entity: input_select.pc_preset_delay
+                  state: custom hours
+              card:
+                type: entities
+                entities:
+                  - entity: input_number.pc_preset_hours
+                    name: custom hours
+            - type: conditional
+              conditions:
+                - condition: state
+                  entity: input_select.pc_preset
+                  state: custom script
+              card:
+                type: entities
+                entities:
+                  - entity: input_text.pc_preset_script
+                    name: script path
+            - type: grid
+              columns: 2
+              square: false
+              cards:
+                - type: tile
+                  entity: script.skidsteer_run_preset
+                  name: run preset
+                  icon: mdi:play-circle-outline
+                  tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_run_preset
+                  hide_state: true
+                  color: purple
+                  icon_tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_run_preset
+                - type: tile
+                  entity: script.skidsteer_cancel_presets
+                  name: cancel scheduled
+                  icon: mdi:timer-cancel-outline
+                  tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_cancel_presets
+                  hide_state: true
+                  color: grey
+                  icon_tap_action:
+                    action: perform-action
+                    perform_action: script.skidsteer_cancel_presets
+theme: Mono

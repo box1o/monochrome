@@ -1,0 +1,25 @@
+[Unit]
+Description=Proxmox read-only Home Assistant metrics
+Wants=network-online.target
+After=network-online.target mosquitto.service
+StartLimitIntervalSec=0
+
+[Service]
+DynamicUser=yes
+EnvironmentFile=/etc/mono-pve/node.env
+LoadCredential=ca.pem:/etc/mono-pve/ca.pem
+LoadCredential=token:/etc/mono-pve/token
+LoadCredential=mosquitto_pub:/etc/mono-pve/mosquitto_pub
+Environment=XDG_CONFIG_HOME=%d
+ExecStart=/usr/bin/python3 -B /usr/local/bin/mono-pve.py
+Restart=always
+RestartSec=20
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true
+PrivateTmp=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

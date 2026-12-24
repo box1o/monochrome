@@ -1,0 +1,63 @@
+# Monthly energy helper (created through Settings > Helpers > Utility Meter):
+# name: water heater monthly; entity: sensor.bathroom_water_heater_monthly
+# source: sensor.shared_socket_energy; cycle: monthly; offset: 0
+# periodically_resetting: false; delta_values: false; net_consumption: false
+# Manual reset calibrates only the monthly helper to 0, preserving source history.
+input_boolean:
+  water_heater_timer_mode:
+    name: timer mode
+    icon: mdi:timer-outline
+input_number:
+  water_heater_minutes:
+    name: heating duration
+    icon: mdi:timer-cog-outline
+    min: 5
+    max: 240
+    step: 5
+    unit_of_measurement: min
+    mode: box
+
+automation:
+  - id: water_heater_socket_timer
+    alias: water heater timer
+    description: Apply the socket countdown when timer mode is enabled. Changing the duration restarts the countdown; disabling timer mode cancels it.
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: switch.shared_socket
+        to: 'on'
+      - trigger: state
+        entity_id: switch.shared_socket
+        to: 'off'
+      - trigger: state
+        entity_id: input_boolean.water_heater_timer_mode
+        to: 'on'
+      - trigger: state
+        entity_id: input_boolean.water_heater_timer_mode
+        to: 'off'
+      - trigger: state
+        entity_id: input_number.water_heater_minutes
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: template
+        value_template: "{{ states('switch.shared_socket') in ['on', 'off'] and is_number(states('number.shared_socket_countdown')) }}"
+    actions:
+      - choose:
+          - conditions: "{{ is_state('switch.shared_socket', 'on') and is_state('input_boolean.water_heater_timer_mode', 'on') }}"
+            sequence:
+              - if:
+                  - condition: template
+                    value_template: "{{ trigger.platform != 'homeassistant' or states('number.shared_socket_countdown') | float(0) == 0 }}"
+                then:
+                  - action: number.set_value
+                    target:
+                      entity_id: number.shared_socket_countdown
+                    data:
+                      value: "{{ states('input_number.water_heater_minutes') | int(20) * 60 }}"
+        default:
+          - action: number.set_value
+            target:
+              entity_id: number.shared_socket_countdown
+            data:
+              value: 0

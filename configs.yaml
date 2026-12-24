@@ -1,0 +1,76 @@
+configs:
+  audio:
+    source: generated/wireplumber/wireplumber.conf.d/audio.conf
+    target: .config/wireplumber/wireplumber.conf.d/50-mono.conf
+  nautilus:
+    source: generated/nautilus/scripts
+    target: .local/share/nautilus/scripts/Mono
+  applications:
+    source: generated/applications
+    target: .config/mono/applications
+  zen:
+    source: generated/zen
+    target: .config/mono/zen
+  vscode:
+    source: generated/vscode
+    target: .vscode/extensions/mono.theme-1.0.0
+  nvim:
+    source: generated/nvim
+    target: .config/nvim
+  quickshell:
+    source: generated/quickshell
+    target: .config/quickshell
+  icons:
+    source: assets/icons/candy-mono
+    target: .local/share/icons/candy-mono
+  assets:
+    source: assets
+    target: .local/share/mono
+  kitty:
+    source: generated/kitty
+    target: .config/kitty
+  shell:
+    source: generated/shell
+    target: .config/mono/shell
+  bash:
+    source: generated/bash/bashrc
+    target: .bashrc
+  zsh:
+    source: generated/zsh/zshrc
+    target: .zshrc
+  starship:
+    source: generated/starship
+    target: .config/starship
+  appearance:
+    source: generated/appearance
+    target: .config/mono/appearance
+  qt:
+    source: generated/qt
+    target: .config/mono/qt
+  qt5ct:
+    source: generated/qt5ct/qt5ct.conf
+    target: .config/qt5ct/qt5ct.conf
+  gtk3:
+    source: generated/gtk-3.0/settings.ini
+    target: .config/gtk-3.0/settings.ini
+  gtk3-style:
+    source: generated/gtk-3.0/gtk.css
+    target: .config/gtk-3.0/gtk.css
+  gtk4:
+    source: generated/gtk-4.0/settings.ini
+    target: .config/gtk-4.0/settings.ini
+  gtk4-style:
+    source: generated/gtk-4.0/gtk.css
+    target: .config/gtk-4.0/gtk.css
+  hypr:
+    source: generated/hypr
+    target: .config/hypr
+  fonts:
+    source: generated/fontconfig/60-mono-font.conf
+    target: .config/fontconfig/conf.d/60-mono-font.conf
+  tmux:
+    source: generated/tmux
+    target: .config/tmux
+  tmux-compat:
+    source: generated/tmux/compat.conf
+    target: .tmux.conf

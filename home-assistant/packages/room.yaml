@@ -1,0 +1,9 @@
+input_select:
+  room:
+    name: room
+    options:
+      - lab
+      - main
+      - kitchen
+      - bathroom
+      - corridor

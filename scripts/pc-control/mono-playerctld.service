@@ -1,0 +1,11 @@
+[Unit]
+Description=Track the active desktop media player for PC controls
+
+[Service]
+ExecStart=/usr/bin/playerctld daemon
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

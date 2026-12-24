@@ -1,0 +1,333 @@
+title: kiosk
+path: home
+type: sections
+max_columns: 3
+dense_section_placement: false
+sections:
+  - type: grid
+    cards:
+      - type: clock
+        clock_size: small
+        clock_style: digital
+        time_format: '24'
+        show_seconds: false
+        no_background: true
+        date_format:
+          - weekday-short
+          - day-numeric
+          - month-short
+        grid_options:
+          columns: 12
+          rows: 1
+      - type: entities
+        show_header_toggle: false
+        entities:
+          - entity: input_select.room
+            name: room
+            icon: mdi:home-outline
+        grid_options:
+          columns: 12
+      - type: weather-forecast
+        entity: weather.home
+        name: weather
+        show_current: true
+        show_forecast: false
+        forecast_type: daily
+        secondary_info_attribute: humidity
+        round_temperature: true
+        grid_options:
+          columns: 12
+          rows: 2
+  - type: grid
+    cards:
+      - type: heading
+        heading: controls
+        icon: mdi:toggle-switch-outline
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: input_boolean.lab_light_prompt_pending
+            state: 'on'
+        card:
+          type: custom:mono-light-suggestion
+        grid_options:
+          columns: 12
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+          - type: tile
+            entity: light.lab_lamp
+            name: lab
+            icon: mdi:lightbulb
+            hide_state: true
+            tap_action:
+              action: more-info
+            icon_tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: tile
+            entity: light.main_lamp
+            name: main
+            icon: mdi:lightbulb
+            hide_state: true
+            tap_action:
+              action: more-info
+            icon_tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: tile
+            entity: light.bathroom_lamp
+            name: bathroom
+            icon: mdi:lightbulb
+            hide_state: true
+            tap_action:
+              action: more-info
+            icon_tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: tile
+            entity: switch.lab_chargers
+            name: strip
+            icon: mdi:power-plug
+            hide_state: true
+            tap_action:
+              action: more-info
+            icon_tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+        grid_options:
+          columns: 12
+      - type: tile
+        entity: switch.skidsteer_microphone_mute
+        name: mic mute
+        grid_options:
+          columns: 6
+          rows: 1
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        color: red
+      - type: tile
+        entity: sensor.pve_running
+        name: running guests
+        icon: mdi:view-grid-outline
+        grid_options:
+          columns: 6
+          rows: 1
+        tap_action:
+          action: navigate
+          navigation_path: /dashboard-kiosk/server
+      - type: custom:mono-calendar-launcher
+        path: /dashboard-kiosk/calendar?kiosk
+        grid_options:
+          columns: 6
+          rows: 1
+      - type: tile
+        entity: camera.lab_security
+        name: security
+        icon: mdi:shield-outline
+        color: green
+        grid_options:
+          columns: 6
+          rows: 1
+        tap_action:
+          action: navigate
+          navigation_path: /dashboard-kiosk/lab-security
+        icon_tap_action:
+          action: navigate
+          navigation_path: /dashboard-kiosk/lab-security
+        hold_action:
+          action: navigate
+          navigation_path: /dashboard-kiosk/lab-security
+        hide_state: true
+      - type: tile
+        entity: sensor.skidsteer_pc
+        name: lab pc
+        grid_options:
+          columns: 6
+          rows: 1
+        icon: mdi:desktop-tower-monitor
+        tap_action:
+          action: navigate
+          navigation_path: /dashboard-kiosk/lab-pc
+        icon_tap_action:
+          action: navigate
+          navigation_path: /dashboard-kiosk/lab-pc
+        color: blue
+      - type: tile
+        entity: sensor.pve_status
+        name: proxmox
+        icon: mdi:server-network
+        color: cyan
+        grid_options:
+          columns: 6
+          rows: 1
+        tap_action:
+          action: navigate
+          navigation_path: /dashboard-kiosk/server
+        icon_tap_action:
+          action: navigate
+          navigation_path: /dashboard-kiosk/server
+      - type: tile
+        entity: todo.planner
+        name: planner
+        icon: mdi:calendar-check-outline
+        hide_state: true
+        color: teal
+        tap_action:
+          action: navigate
+          navigation_path: /dashboard-kiosk/planner
+        icon_tap_action:
+          action: navigate
+          navigation_path: /dashboard-kiosk/planner
+        grid_options:
+          columns: 6
+          rows: 1
+      - type: tile
+        entity: sensor.spending_monthly_expenses
+        name: budget
+        icon: mdi:wallet-outline
+        color: primary
+        grid_options:
+          columns: 6
+          rows: 1
+        tap_action:
+          action: navigate
+          navigation_path: /dashboard-kiosk/spending
+        icon_tap_action:
+          action: navigate
+          navigation_path: /dashboard-kiosk/spending
+  - type: grid
+    cards:
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: input_select.room
+            state: lab
+        card:
+          type: vertical-stack
+          cards:
+            - type: heading
+              heading: lab
+              icon: mdi:home-thermometer-outline
+            - type: grid
+              columns: 2
+              square: false
+              cards:
+                - type: tile
+                  entity: sensor.lab_temp_temperature
+                  name: temperature
+                  grid_options:
+                    columns: 6
+                    rows: 1
+                  icon: mdi:thermometer
+                - type: tile
+                  entity: sensor.lab_temp_humidity
+                  name: humidity
+                  grid_options:
+                    columns: 6
+                    rows: 1
+                  icon: mdi:water-percent
+        grid_options:
+          columns: 12
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: input_select.room
+            state: main
+        card:
+          type: vertical-stack
+          cards:
+            - type: heading
+              heading: main
+              icon: mdi:home-outline
+            - type: tile
+              entity: input_boolean.main_motion_light
+              name: motion lighting
+              icon: mdi:motion-sensor
+              tap_action:
+                action: toggle
+              icon_tap_action:
+                action: toggle
+              color: amber
+        grid_options:
+          columns: 12
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: input_select.room
+            state: bathroom
+        card:
+          type: vertical-stack
+          cards:
+            - type: heading
+              heading: bathroom
+              icon: mdi:shower
+            - type: tile
+              entity: light.bathroom_lamp
+              name: lamp
+              icon: mdi:lightbulb
+              tap_action:
+                action: more-info
+              icon_tap_action:
+                action: toggle
+              hold_action:
+                action: more-info
+              grid_options:
+                columns: 6
+                rows: 1
+            - type: tile
+              entity: input_boolean.bathroom_motion_light
+              name: motion lighting
+              icon: mdi:motion-sensor
+              grid_options:
+                columns: 6
+                rows: 1
+              tap_action:
+                action: toggle
+              icon_tap_action:
+                action: toggle
+            - type: tile
+              entity: binary_sensor.movement_presence
+              name: presence
+              grid_options:
+                columns: 6
+                rows: 1
+              icon: mdi:motion-sensor
+            - type: custom:mono-water-heater
+              grid_options:
+                columns: 12
+                rows: auto
+        grid_options:
+          columns: 12
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: input_select.room
+            state: kitchen
+        card:
+          type: area
+          area: kitchen
+          display_type: compact
+          name: kitchen
+          show_camera: false
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: input_select.room
+            state: corridor
+        card:
+          type: area
+          area: corridor
+          display_type: compact
+          name: corridor
+          show_camera: false
+theme: Mono

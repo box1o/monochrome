@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+MONO_ENTRY_FILE=$(readlink -f -- "${BASH_SOURCE[0]}")
+export MONO_ENTRY_FILE
+source "${MONO_ENTRY_FILE%/*}/.init.sh"
+
+case "${1:---help}" in
+homelab)
+    shift
+    exec bash "$MONO_HELPER_DIR/homelab/run.sh" "$@"
+    ;;
+backup)
+    shift
+    exec bash "$MONO_HELPER_DIR/backup/backup.sh" "$@"
+    ;;
+server)
+    shift
+    exec bash "$MONO_HELPER_DIR/server/server.sh" "$@"
+    ;;
+-h | --help) printf '%s\n' 'Usage: monochrome homelab [--help] | monochrome backup [--help] | monochrome server [--help]' ;;
+*) log::fatal --code 2 'Expected homelab, backup or server' ;;
+esac

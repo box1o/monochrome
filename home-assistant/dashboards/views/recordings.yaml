@@ -1,0 +1,23 @@
+title: recordings
+path: recordings
+subview: true
+type: panel
+cards:
+  - type: custom:pin-lock-card
+    title: recordings
+    codes: !secret 'mono_security_codes'
+    relock_seconds: 600
+    mask_input: true
+    hint: enter security pin
+    max_width: 100%
+    card:
+      type: custom:media-gallery-list-card
+      media_source: media-source://media_source/lab_security/.
+      title: recordings
+      max_items: 20
+      layout: list
+      refresh_interval: 60
+      autoplay_rotation: false
+      reverse: true
+      player_aspect_ratio: '16:9'
+theme: Mono

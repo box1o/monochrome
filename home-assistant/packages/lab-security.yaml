@@ -1,0 +1,65 @@
+# Camera credentials belong in the Generic Camera integration, not this file.
+# Front camera is selected persistently in Android IP Camera.
+input_boolean:
+  lab_security_mode:
+    name: camera offline alerts
+    icon: mdi:cctv-off
+
+command_line:
+  - binary_sensor:
+      name: lab camera connection
+      unique_id: lab_camera_connection
+      device_class: connectivity
+      command: !secret mono_camera_check
+      payload_on: 'ON'
+      payload_off: 'OFF'
+      scan_interval: 300
+      command_timeout: 15
+
+automation:
+  - id: lab_security_camera_recovery
+    alias: lab security recover camera
+    description: Reload the camera after reconnection or an unavailable integration.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.lab_camera_connection
+        from: 'off'
+        to: 'on'
+        id: reconnected
+      - trigger: time_pattern
+        minutes: '/5'
+        id: retry
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.lab_camera_connection
+        state: 'on'
+      - condition: template
+        value_template: "{{ trigger.id == 'reconnected' or states('camera.lab_security') in ['unavailable', 'unknown'] }}"
+    actions:
+      - action: homeassistant.reload_config_entry
+        target:
+          entity_id: camera.lab_security
+
+  - id: lab_security_camera_offline
+    alias: lab security camera offline
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.lab_camera_connection
+        to: 'off'
+        for: '00:10:00'
+    conditions:
+      - condition: state
+        entity_id: input_boolean.lab_security_mode
+        state: 'on'
+    actions:
+      - action: notify.mobile_app_phone
+        data:
+          title: lab security camera offline
+          message: Camera connection has been unavailable for ten minutes. Check the kiosk phone's power and network.
+          data:
+            tag: lab-camera-offline
+            channel: lab security
+
+# Preview only. No motion, presence, schedule or alert switch starts recording.

@@ -1,0 +1,76 @@
+title: planner
+path: planner
+subview: true
+type: sections
+max_columns: 3
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: planner
+        icon: mdi:calendar-check-outline
+      - type: tile
+        entity: input_boolean.planner_enabled
+        name: reminders
+        color: teal
+        grid_options:
+          columns: 6
+          rows: 1
+      - type: button
+        name: assistant
+        icon: mdi:message-text-outline
+        show_state: false
+        tap_action:
+          action: url
+          url_path: !secret 'mono_planner_url'
+        grid_options:
+          columns: 6
+          rows: 1
+      - type: entities
+        show_header_toggle: false
+        entities:
+          - entity: input_select.planner_availability
+            name: availability
+          - entity: device_tracker.phone
+            name: phone location
+          - entity: input_datetime.planner_departure
+            name: leave for gym
+          - entity: input_datetime.planner_gym_start
+            name: gym starts
+          - entity: input_number.planner_walk_minutes
+            name: walking estimate
+          - entity: input_datetime.planner_bedtime
+            name: bedtime
+          - entity: input_datetime.planner_study_start
+            name: reading / study
+      - type: markdown
+        content: |-
+          **07:00** daily plan · **21:00** tomorrow's review.
+          mark tasks done below, or tell assistant **done**, **skip**, **move**, or **i'm travelling**. location uses your samsung, not the kiosk.
+          walking time is your saved estimate. bedtime and study are editable proposals; work hours and gym finish time are not set yet.
+      - type: calendar
+        initial_view: listWeek
+        entities: !secret 'mono_calendars'
+  - type: grid
+    cards:
+      - type: heading
+        heading: planned tasks
+        icon: mdi:checkbox-marked-outline
+      - type: todo-list
+        entity: todo.planner
+        title: next seven days
+        hide_completed: true
+  - type: grid
+    cards:
+      - type: heading
+        heading: meals & shopping
+        icon: mdi:silverware-fork-knife
+      - type: todo-list
+        entity: todo.meals
+        title: easy meals
+        hide_completed: true
+      - type: todo-list
+        entity: todo.shopping_list
+        title: ingredients
+        hide_completed: true
+theme: Mono

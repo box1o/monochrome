@@ -1,0 +1,63 @@
+# Main-room motion lighting. Keep sensor IDs stable to preserve history.
+input_boolean:
+  main_motion_light:
+    name: main motion lighting
+    icon: mdi:motion-sensor
+automation:
+- id: main_motion_light_on
+  alias: main lamp on with movement
+  description: When enabled, turn on the main lamp whenever the main-room sensor detects
+    occupancy, at any hour.
+  mode: single
+  triggers:
+  - trigger: state
+    entity_id: binary_sensor.main_movement_presence
+    to: 'on'
+  - trigger: state
+    entity_id: input_boolean.main_motion_light
+    to: 'on'
+  - trigger: homeassistant
+    event: start
+  conditions:
+  - condition: state
+    entity_id: input_boolean.main_motion_light
+    state: 'on'
+  - condition: state
+    entity_id: binary_sensor.main_movement_presence
+    state: 'on'
+  - condition: state
+    entity_id: light.main_lamp
+    state: 'off'
+  actions:
+  - action: light.turn_on
+    target:
+      entity_id: light.main_lamp
+- id: main_motion_light_off
+  alias: main lamp off after no movement
+  description: When enabled, turn off the main lamp after five continuous minutes
+    without occupancy, at any hour.
+  mode: single
+  triggers:
+  - trigger: state
+    entity_id: binary_sensor.main_movement_presence
+    to: 'off'
+    for: 00:05:00
+  - trigger: state
+    entity_id: light.main_lamp
+    to: 'on'
+    for: 00:05:00
+  conditions:
+  - condition: state
+    entity_id: input_boolean.main_motion_light
+    state: 'on'
+  - condition: state
+    entity_id: binary_sensor.main_movement_presence
+    state: 'off'
+    for: 00:05:00
+  - condition: state
+    entity_id: light.main_lamp
+    state: 'on'
+  actions:
+  - action: light.turn_off
+    target:
+      entity_id: light.main_lamp

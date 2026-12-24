@@ -1,0 +1,34 @@
+# Actual Budget is the source of truth; this package contains display-only totals.
+template:
+  - sensor:
+      - name: spending monthly expenses
+        unique_id: mono_spending_monthly_expenses
+        icon: mdi:wallet-outline
+        device_class: monetary
+        unit_of_measurement: MDL
+        availability: >-
+          {{ expand('sensor.spending_budget_home', 'sensor.spending_budget_food',
+             'sensor.spending_budget_transport', 'sensor.spending_budget_utilities',
+             'sensor.spending_budget_health', 'sensor.spending_budget_gym',
+             'sensor.spending_budget_shopping', 'sensor.spending_budget_entertainment',
+             'sensor.spending_budget_other') | rejectattr('state', 'in',
+             ['unknown','unavailable']) | list | count == 9 }}
+        state: >-
+          {% set ns = namespace(total=0) %}
+          {% for category in ['home','food','transport','utilities','health','gym',
+             'shopping','entertainment','other'] %}
+            {% set entity = 'sensor.spending_budget_' ~ category %}
+            {% if state_attr(entity, 'current_month') | string == now().strftime('%Y%m') %}
+              {% set ns.total = ns.total + (state_attr(entity, 'current_spent') | float(0)) %}
+            {% endif %}
+          {% endfor %}
+          {{ (0 - ns.total) | round(2) }}
+script:
+  spending_refresh:
+    alias: refresh spending
+    icon: mdi:sync
+    mode: single
+    sequence:
+      - action: actualbudget.budget_sync
+        data:
+          config_entry_id: "{{ config_entry_id('sensor.spending_last_sync') }}"

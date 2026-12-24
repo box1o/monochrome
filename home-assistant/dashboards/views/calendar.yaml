@@ -1,0 +1,9 @@
+title: calendar
+path: calendar
+subview: true
+type: panel
+cards:
+  - type: calendar
+    initial_view: dayGridMonth
+    entities: !secret 'mono_calendars'
+theme: Mono

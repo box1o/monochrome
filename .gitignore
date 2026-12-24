@@ -1,0 +1,92 @@
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+
+# Keep generated fixtures local. Share hardware-independent controller tests.
+/tests/*
+!/tests/pc-control/
+/tests/pc-control/*
+!/tests/pc-control/test_agent.py
+!/tests/pc-control/test_fans.py
+!/tests/pc-control/test_applications.cjs
+!/tests/pc-control/test_metrics.cjs
+
+# Local credentials and device-specific exports
+.env
+.env.*
+!.env.example
+secrets.yaml
+*.private.yaml
+/configs/shell/local.sh
+/configs/shell/mgw.bashrc
+*.key
+*.p12
+*.pfx
+.storage/
+*.env
+*.pem
+*.age
+*.agekey
+id_rsa
+id_ed25519
+**/homelab/default.local.json
+
+# Assembled deployment output.
+/generated/
+
+# Local project and AI working guide.
+/monochrom.md
+
+# Build outputs and caches at any depth.
+target/
+build/
+build-*/
+cmake-build-*/
+dist/
+out/
+node_modules/
+.cache/
+.pytest_cache/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+build.ninja
+.ninja_deps
+.ninja_log
+*.o
+*.obj
+*.a
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.class
+*.pdb
+*.deb
+*.rpm
+*.AppImage
+*.log
+*.tmp
+*.tar.gz
+*.zip
+
+# Encrypted server exports are stored and synchronized separately.
+.monochrome-backup.*
+/backups/
+
+# Private backup credentials
+rclone.conf
+rclone.conf.old
+
+# Live exports stay local. Share reviewed templates under home-assistant instead.
+/configs/home-assistant/*
+!/configs/home-assistant/lab-button.yaml
+/scripts/pc-control/server-dashboard.yaml
+/scripts/pc-control/server-home-assistant.yaml
+/home-assistant/private/
+/home-assistant/proxmox/token
+/home-assistant/proxmox/mosquitto_pub
+/home-assistant/restore/

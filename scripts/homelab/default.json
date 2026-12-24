@@ -1,0 +1,33 @@
+{
+  "storage": "local-lvm",
+  "bridge": "vmbr0",
+  "manual": [
+    {
+      "id": 140, "name": "haos", "cores": 2, "ramMiB": 2048, "diskGiB": 32,
+      "services": ["Home Assistant OS", "Zigbee2MQTT"],
+      "restore": "Restore HA backup, pass through the coordinator USB device and connect to Mosquitto."
+    }
+  ],
+  "vms": [
+    {
+      "id": 100, "name": "core", "cores": 2, "ramMiB": 2048, "diskGiB": 32, "template": 9000,
+      "services": ["Base", "Tailscale", "Docker", "Pi-hole", "Domains", "Homepage", "UptimeKuma"]
+    },
+    {
+      "id": 110, "name": "coolify", "cores": 4, "ramMiB": 3072, "diskGiB": 256, "template": 9001,
+      "services": ["Base", "Tailscale", "Coolify", "PostgreSQL", "Redis", "Garage"]
+    },
+    {
+      "id": 120, "name": "media", "cores": 4, "ramMiB": 4096, "diskGiB": 128, "template": 9000,
+      "services": ["Base", "Tailscale", "Docker", "Immich", "Jellyfin"]
+    },
+    {
+      "id": 130, "name": "agents", "cores": 12, "ramMiB": 16384, "diskGiB": 256, "template": 9001,
+      "services": ["Base", "Tailscale", "DeveloperTools"]
+    },
+    {
+      "id": 150, "name": "mqtt", "cores": 1, "ramMiB": 1024, "diskGiB": 16, "template": 9000,
+      "services": ["Base", "Tailscale", "Docker", "Mosquitto"]
+    }
+  ]
+}

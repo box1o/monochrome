@@ -1,0 +1,128 @@
+type: vertical-stack
+cards:
+- type: heading
+  heading: media
+  icon: mdi:music
+- type: entity
+  entity: sensor.skidsteer_media
+  name: pc media
+- type: grid
+  columns: 3
+  square: false
+  cards:
+  - type: tile
+    entity: script.skidsteer_media_previous
+    name: previous
+    icon: mdi:skip-previous
+    hide_state: true
+    tap_action:
+      action: perform-action
+      perform_action: script.skidsteer_media_previous
+    icon_tap_action:
+      action: perform-action
+      perform_action: script.skidsteer_media_previous
+  - type: tile
+    entity: script.skidsteer_media_play_pause
+    name: play / pause
+    icon: mdi:play-pause
+    hide_state: true
+    tap_action:
+      action: perform-action
+      perform_action: script.skidsteer_media_play_pause
+    icon_tap_action:
+      action: perform-action
+      perform_action: script.skidsteer_media_play_pause
+  - type: tile
+    entity: script.skidsteer_media_next
+    name: next
+    icon: mdi:skip-next
+    hide_state: true
+    tap_action:
+      action: perform-action
+      perform_action: script.skidsteer_media_next
+    icon_tap_action:
+      action: perform-action
+      perform_action: script.skidsteer_media_next
+  - type: tile
+    entity: script.skidsteer_media_play
+    name: play
+    icon: mdi:play
+    hide_state: true
+    tap_action:
+      action: perform-action
+      perform_action: script.skidsteer_media_play
+    icon_tap_action:
+      action: perform-action
+      perform_action: script.skidsteer_media_play
+  - type: tile
+    entity: script.skidsteer_media_pause
+    name: pause
+    icon: mdi:pause
+    hide_state: true
+    tap_action:
+      action: perform-action
+      perform_action: script.skidsteer_media_pause
+    icon_tap_action:
+      action: perform-action
+      perform_action: script.skidsteer_media_pause
+  - type: tile
+    entity: script.skidsteer_media_stop
+    name: stop
+    icon: mdi:stop
+    hide_state: true
+    tap_action:
+      action: perform-action
+      perform_action: script.skidsteer_media_stop
+    icon_tap_action:
+      action: perform-action
+      perform_action: script.skidsteer_media_stop
+- type: heading
+  heading: scripts
+  icon: mdi:script-text-outline
+- type: entities
+  show_header_toggle: false
+  entities:
+  - entity: input_select.pc_preset
+    name: preset
+  - entity: input_text.pc_preset_message
+    name: message / prompt
+  - entity: input_select.pc_preset_delay
+    name: run after
+- type: conditional
+  conditions:
+  - condition: state
+    entity: input_select.pc_preset_delay
+    state: custom hours
+  card:
+    type: entities
+    entities:
+    - entity: input_number.pc_preset_hours
+      name: custom hours
+- type: conditional
+  conditions:
+  - condition: state
+    entity: input_select.pc_preset
+    state: custom script
+  card:
+    type: entities
+    entities:
+    - entity: input_text.pc_preset_script
+      name: script path
+- type: grid
+  columns: 2
+  square: false
+  cards:
+  - type: button
+    entity: script.skidsteer_run_preset
+    name: run preset
+    icon: mdi:play-circle-outline
+    tap_action:
+      action: perform-action
+      perform_action: script.skidsteer_run_preset
+  - type: button
+    entity: script.skidsteer_cancel_presets
+    name: cancel scheduled
+    icon: mdi:timer-cancel-outline
+    tap_action:
+      action: perform-action
+      perform_action: script.skidsteer_cancel_presets

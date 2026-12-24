@@ -1,0 +1,110 @@
+input_boolean:
+  lab_dark_prompt_enabled:
+    name: lab light suggestions
+    icon: mdi:lightbulb-auto-outline
+    initial: true
+  lab_light_prompt_pending:
+    name: lab light suggestion pending
+    initial: false
+    icon: mdi:lightbulb-question-outline
+timer:
+  lab_light_prompt_cooldown:
+    duration: 02:00:00
+    restore: true
+  lab_light_prompt_expiry:
+    duration: 00:05:00
+template:
+- binary_sensor:
+  - name: lab kiosk dark
+    unique_id: lab_kiosk_dark
+    availability: '{{ is_number(states(''sensor.kiosk_light_sensor'')) }}'
+    state: '{{ states(''sensor.kiosk_light_sensor'') | float(99999) < 25 }}'
+    delay_on: 00:02:00
+    delay_off: 00:01:00
+script:
+  lab_light_prompt_accept:
+    alias: turn on lab lamp from suggestion
+    icon: mdi:lightbulb-on-outline
+    mode: single
+    sequence:
+    - condition: state
+      entity_id: input_boolean.lab_light_prompt_pending
+      state: 'on'
+    - action: light.turn_on
+      target:
+        entity_id: light.lab_lamp
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.lab_light_prompt_pending
+    - action: timer.cancel
+      target:
+        entity_id: timer.lab_light_prompt_expiry
+  lab_light_prompt_dismiss:
+    alias: dismiss lab light suggestion
+    icon: mdi:close
+    mode: single
+    sequence:
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.lab_light_prompt_pending
+    - action: timer.cancel
+      target:
+        entity_id: timer.lab_light_prompt_expiry
+automation:
+- id: lab_kiosk_suggest_light
+  alias: lab kiosk suggest light when dark
+  mode: single
+  triggers:
+  - trigger: state
+    entity_id: binary_sensor.lab_kiosk_dark
+    to: 'on'
+  - trigger: time_pattern
+    minutes: /10
+  conditions:
+  - condition: state
+    entity_id: input_boolean.lab_dark_prompt_enabled
+    state: 'on'
+  - condition: state
+    entity_id: binary_sensor.lab_kiosk_dark
+    state: 'on'
+  - condition: state
+    entity_id: light.lab_lamp
+    state: 'off'
+  - condition: state
+    entity_id: timer.lab_light_prompt_cooldown
+    state: idle
+  - condition: state
+    entity_id: input_boolean.lab_light_prompt_pending
+    state: 'off'
+  - condition: state
+    entity_id: device_tracker.phone
+    state: home
+  actions:
+  - action: input_boolean.turn_on
+    target:
+      entity_id: input_boolean.lab_light_prompt_pending
+  - action: timer.start
+    target:
+      entity_id: timer.lab_light_prompt_cooldown
+  - action: timer.start
+    target:
+      entity_id: timer.lab_light_prompt_expiry
+- id: lab_kiosk_clear_light_suggestion
+  alias: lab kiosk clear light suggestion
+  mode: restart
+  triggers:
+  - trigger: state
+    entity_id: light.lab_lamp
+    to: 'on'
+  - trigger: state
+    entity_id: binary_sensor.lab_kiosk_dark
+    to: 'off'
+  - trigger: state
+    entity_id: input_boolean.lab_dark_prompt_enabled
+    to: 'off'
+  - trigger: event
+    event_type: timer.finished
+    event_data:
+      entity_id: timer.lab_light_prompt_expiry
+  actions:
+  - action: script.lab_light_prompt_dismiss

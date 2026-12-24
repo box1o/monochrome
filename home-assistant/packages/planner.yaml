@@ -1,0 +1,360 @@
+# Native helpers and tasks; Hermes supplies two scheduled Telegram check-ins.
+input_boolean:
+  planner_enabled:
+    name: planner
+    icon: mdi:calendar-check-outline
+input_select:
+  planner_availability:
+    name: availability
+    options: [available, busy, travelling]
+    icon: mdi:account-clock-outline
+input_datetime:
+  planner_start_date:
+    name: starts
+    has_date: true
+    has_time: false
+  planner_gym_start:
+    name: gym starts
+    has_date: false
+    has_time: true
+  planner_next_reminder:
+    name: next reminder
+    has_date: true
+    has_time: true
+  planner_departure:
+    name: leave for gym
+    has_date: false
+    has_time: true
+  planner_study_start:
+    name: reading / study
+    has_date: false
+    has_time: true
+  planner_bedtime:
+    name: bedtime
+    has_date: false
+    has_time: true
+input_number:
+  planner_walk_minutes:
+    name: walking time
+    min: 5
+    max: 120
+    step: 5
+    unit_of_measurement: min
+    mode: box
+    icon: mdi:walk
+rest_command:
+  planner_telegram:
+    url: !secret planner_telegram_url
+    method: POST
+    content_type: application/json
+    payload: >-
+      {{ {'chat_id': chat_id, 'text': message,
+          'disable_web_page_preview': true, 'disable_notification': false,
+          'reply_markup': {'inline_keyboard': [[{'text': 'walking route', 'url': route_url}]]}
+            if route_url | default('') else {'inline_keyboard': []}} | to_json }}
+script:
+  planner_notify:
+    alias: planner notification
+    mode: queued
+    max: 5
+    fields:
+      message:
+        required: true
+        selector:
+          text:
+            multiline: true
+      route_url:
+        selector:
+          text:
+    sequence:
+      - condition: state
+        entity_id: input_boolean.planner_enabled
+        state: 'on'
+      - action: rest_command.planner_telegram
+        data:
+          chat_id: !secret planner_telegram_chat_id
+          message: '{{ message }}'
+          route_url: '{{ route_url | default("") }}'
+        response_variable: delivery
+      - if:
+          - condition: template
+            value_template: >-
+              {{ delivery.status != 200 or not delivery.content.get('ok', false) }}
+        then:
+          - stop: Telegram did not confirm the notification.
+            error: true
+  planner_recalculate_times:
+    alias: planner calculate walking and study times
+    mode: restart
+    sequence:
+      - condition: template
+        value_template: >-
+          {{ has_value('input_datetime.planner_gym_start')
+             and has_value('input_datetime.planner_bedtime') }}
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.planner_departure
+        data:
+          time: >-
+            {{ (today_at(states('input_datetime.planner_gym_start'))
+                - timedelta(minutes=states('input_number.planner_walk_minutes') | int(20)))
+                .strftime('%H:%M:%S') }}
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.planner_study_start
+        data:
+          time: >-
+            {{ (today_at(states('input_datetime.planner_bedtime'))
+                - timedelta(hours=1)).strftime('%H:%M:%S') }}
+  planner_prepare_week:
+    alias: planner prepare next seven days
+    description: >-
+      Add missing daily walking, gym, reading and sleep tasks. Does not duplicate
+      completed tasks, move existing appointments, or overwrite manual rescheduling.
+    mode: queued
+    max: 3
+    sequence:
+      - condition: template
+        value_template: "{{ has_value('input_datetime.planner_start_date') }}"
+      - action: todo.get_items
+        target:
+          entity_id: todo.planner
+        data:
+          status: [needs_action, completed]
+        response_variable: existing
+      - variables:
+          first_day: >-
+            {{ [now().date(), as_datetime(states('input_datetime.planner_start_date')).date()] | max }}
+          routines:
+            - title: leave for gym
+              time_entity: input_datetime.planner_departure
+              notes: Walk to the gym. Walking time is your estimate, not a calculated route.
+            - title: gym
+              time_entity: input_datetime.planner_gym_start
+              notes: Gym starts at this time. Finish time is not set yet. Mark done only after attending.
+            - title: reading / study
+              time_entity: input_datetime.planner_study_start
+              notes: One hour of reading or study before bedtime.
+            - title: bedtime
+              time_entity: input_datetime.planner_bedtime
+              notes: Proposed sleep time; adjust it with Hermes if needed.
+      - repeat:
+          count: 7
+          sequence:
+            - variables:
+                plan_date: "{{ as_datetime(first_day).date() + timedelta(days=repeat.index - 1) }}"
+            - repeat:
+                for_each: '{{ routines }}'
+                sequence:
+                  - variables:
+                      title: '{{ repeat.item.title }}'
+                      due: "{{ plan_date ~ 'T' ~ states(repeat.item.time_entity) }}"
+                      notes: '{{ repeat.item.notes }}'
+                      already_exists: >-
+                        {% set ns = namespace(found=false) %}
+                        {% for item in existing['todo.planner']['items'] %}
+                          {% if item.summary == title and item.get('due', '')[:10] == plan_date | string %}
+                            {% set ns.found = true %}
+                          {% endif %}
+                        {% endfor %}
+                        {{ ns.found }}
+                  - if:
+                      - condition: template
+                        value_template: '{{ not already_exists and as_timestamp(due, 0) > as_timestamp(now()) }}'
+                    then:
+                      - action: todo.add_item
+                        target:
+                          entity_id: todo.planner
+                        data:
+                          item: '{{ title }}'
+                          due_datetime: '{{ due }}'
+                          description: '{{ notes }}'
+  planner_align_routines:
+    alias: planner update future routine times
+    description: Align pending routine tasks after changing settings; keep explicit individual reschedules.
+    mode: queued
+    max: 2
+    sequence:
+      - action: todo.get_items
+        target:
+          entity_id: todo.planner
+        data:
+          status: needs_action
+        response_variable: tasks
+      - variables:
+          time_entities:
+            leave for gym: input_datetime.planner_departure
+            gym: input_datetime.planner_gym_start
+            reading / study: input_datetime.planner_study_start
+            bedtime: input_datetime.planner_bedtime
+      - repeat:
+          for_each: "{{ tasks['todo.planner']['items'] }}"
+          sequence:
+            - if:
+                - condition: template
+                  value_template: >-
+                    {{ repeat.item.summary in time_entities and
+                       'T' in repeat.item.get('due', '') and
+                       as_timestamp(repeat.item.due, 0) > as_timestamp(now()) and
+                       'rescheduled by request' not in repeat.item.get('description', '') | lower }}
+              then:
+                - variables:
+                    desired_due: >-
+                      {{ as_local(as_datetime(repeat.item.due)).date() | string
+                         ~ 'T' ~ states(time_entities[repeat.item.summary]) }}
+                - if:
+                    - condition: template
+                      value_template: '{{ as_timestamp(desired_due, 0) != as_timestamp(repeat.item.due, 0) }}'
+                  then:
+                    - action: todo.update_item
+                      target:
+                        entity_id: todo.planner
+                      data:
+                        item: '{{ repeat.item.uid }}'
+                        due_datetime: '{{ desired_due }}'
+  planner_refresh_reminder:
+    alias: planner schedule next task reminder
+    mode: restart
+    sequence:
+      - action: todo.get_items
+        target:
+          entity_id: todo.planner
+        data:
+          status: needs_action
+        response_variable: tasks
+      - variables:
+          next_due: >-
+            {% set ns = namespace(stamps=[]) %}
+            {% for item in tasks['todo.planner']['items'] %}
+              {% set stamp = as_timestamp(item.get('due', ''), 0) %}
+              {% if 'T' in item.get('due', '') and stamp > as_timestamp(now()) + 2 %}
+                {% set ns.stamps = ns.stamps + [stamp] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.stamps | min if ns.stamps else as_timestamp('2099-01-01T00:00:00+02:00') }}
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.planner_next_reminder
+        data:
+          timestamp: '{{ next_due }}'
+automation:
+  - id: planner_settings_align_tasks
+    alias: planner - apply settings to future routines
+    triggers:
+      - trigger: state
+        entity_id:
+          - input_datetime.planner_gym_start
+          - input_datetime.planner_departure
+          - input_datetime.planner_study_start
+          - input_datetime.planner_bedtime
+    actions:
+      - delay: '00:00:02'
+      - action: script.planner_align_routines
+    mode: restart
+  - id: planner_recalculate_times
+    alias: planner - recalculate walking and study times
+    triggers:
+      - trigger: state
+        entity_id:
+          - input_datetime.planner_gym_start
+          - input_datetime.planner_bedtime
+          - input_number.planner_walk_minutes
+    actions:
+      - action: script.planner_recalculate_times
+    mode: restart
+  - id: planner_keep_week_ahead
+    alias: planner - keep seven days ahead
+    triggers:
+      - trigger: time
+        at: '00:05:00'
+      - trigger: homeassistant
+        event: start
+    actions:
+      - wait_template: "{{ has_value('todo.planner') and has_value('input_datetime.planner_start_date') }}"
+        timeout: '00:02:00'
+        continue_on_timeout: false
+      - action: script.planner_recalculate_times
+      - action: script.planner_prepare_week
+      - action: script.planner_refresh_reminder
+    mode: single
+  - id: planner_task_changed
+    alias: planner - reschedule reminders after task changes
+    triggers:
+      - trigger: event
+        event_type: call_service
+        event_data:
+          domain: todo
+      - trigger: state
+        entity_id:
+          - input_boolean.planner_enabled
+          - input_select.planner_availability
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.platform == 'state' or (
+             trigger.event.data.get('service') in ['add_item', 'update_item', 'remove_item', 'remove_completed_items']
+             and 'todo.planner' in trigger.event.data.get('service_data', {}).get('entity_id', [])) }}
+    actions:
+      - delay: '00:00:02'
+      - action: script.planner_refresh_reminder
+    mode: restart
+  - id: planner_task_reminder
+    alias: planner - remind when a planned task starts
+    triggers:
+      - trigger: time
+        at: input_datetime.planner_next_reminder
+    actions:
+      - action: todo.get_items
+        target:
+          entity_id: todo.planner
+        data:
+          status: needs_action
+        response_variable: tasks
+      - variables:
+          due_now: >-
+            {% set ns = namespace(items=[]) %}
+            {% for item in tasks['todo.planner']['items'] %}
+              {% set stamp = as_timestamp(item.get('due', ''), 0) %}
+              {% set fresh = (as_timestamp(now()) - as_timestamp(states.device_tracker.phone.last_updated, 0)) < 1800 %}
+              {% set already_away = fresh and has_value('device_tracker.phone') and not is_state('device_tracker.phone', 'home') %}
+              {% if 'T' in item.get('due', '') and (stamp - as_timestamp(now())) | abs < 90
+                    and not (item.summary == 'leave for gym' and already_away) %}
+                {% set ns.items = ns.items + [item.summary] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.items }}
+      - if:
+          - condition: state
+            entity_id: input_boolean.planner_enabled
+            state: 'on'
+          - condition: state
+            entity_id: input_select.planner_availability
+            state: available
+          - condition: template
+            value_template: '{{ due_now | count > 0 }}'
+        then:
+          - variables:
+              gym_route: !secret mono_gym_route
+          - action: script.planner_notify
+            data:
+              route_url: "{{ gym_route if 'leave for gym' in due_now else '' }}"
+              message: >-
+                {% for title in due_now %}
+                {% if title == 'leave for gym' %}
+                time to leave for the gym. it starts at {{ states('input_datetime.planner_gym_start')[:5] }};
+                your walk is estimated at {{ states('input_number.planner_walk_minutes') | int }} minutes.
+                {% if (as_timestamp(now()) - as_timestamp(states.device_tracker.phone.last_updated, 0)) > 1800 %}
+                phone location is not fresh; this uses your saved walking estimate.
+                {% endif %}
+                {% elif title == 'reading / study' %}
+                time for one hour of reading or study.
+                {% elif title == 'bedtime' %}
+                time to wind down for sleep. did you finish your reading?
+                {% else %}
+                time for: {{ title }}.
+                {% endif %}
+                {% endfor %}
+                reply done, skip, or move; tell me if you are travelling or unavailable.
+            continue_on_error: true
+      - action: script.planner_refresh_reminder
+    mode: single

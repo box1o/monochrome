@@ -1,0 +1,11 @@
+title: home
+views:
+  - !include 'views/overview-home.yaml'
+  - !include 'views/lab-pc.yaml'
+  - !include 'views/calendar.yaml'
+  - !include 'views/shared-socket.yaml'
+  - !include 'views/overview-lab-security.yaml'
+  - !include 'views/recordings.yaml'
+  - !include 'views/server.yaml'
+  - !include 'views/planner.yaml'
+  - !include 'views/overview-spending.yaml'

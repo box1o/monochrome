@@ -1,0 +1,123 @@
+script:
+  lab_button_single:
+    alias: lab button · lamp
+    mode: single
+    sequence:
+    - if: '{{ is_state(''light.lab_lamp'', ''on'') }}'
+      then:
+      - action: script.lab_button_remember_light
+      - action: light.turn_off
+        target:
+          entity_id: light.lab_lamp
+      else:
+      - variables:
+          saved: '{{ states(''input_text.lab_button_saved_light'') | from_json({}) }}'
+      - action: light.turn_on
+        target:
+          entity_id: light.lab_lamp
+        data: '{{ dict(brightness=saved.get(''brightness'', 255)) | combine(dict(color_temp_kelvin=saved[''color_temp_kelvin''])
+          if saved.get(''color_temp_kelvin'') is not none else dict(xy_color=saved[''xy_color'']) if saved.get(''xy_color'')
+          is not none else dict(hs_color=saved[''hs_color'']) if saved.get(''hs_color'') is not none else
+          {}) }}'
+  lab_button_double:
+    alias: lab button · skip forward 10 seconds on skidsteer
+    mode: queued
+    max: 5
+    sequence:
+    - action: rest_command.skidsteer_pc
+      data:
+        command: media_forward_10
+      response_variable: result
+    - if: '{{ result.status != 200 }}'
+      then:
+      - stop: skidsteer could not seek forward. check the active media player.
+        error: true
+  lab_button_bedtime:
+    alias: lab button · all bulbs off
+    mode: single
+    sequence:
+    - if: '{{ is_state(''light.lab_lamp'', ''on'') }}'
+      then:
+      - action: script.lab_button_remember_light
+    - if: "{{ is_state('input_boolean.lab_light_prompt_pending', 'on') }}"
+      then:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.lab_light_prompt_pending
+    - action: light.turn_off
+      target:
+        entity_id:
+        - light.lab_lamp
+        - light.main_lamp
+        - light.bathroom_lamp
+      continue_on_error: true
+  lab_button_remember_light:
+    alias: lab button · remember light
+    mode: single
+    sequence:
+    - condition: state
+      entity_id: light.lab_lamp
+      state: 'on'
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.lab_button_saved_light
+      data:
+        value: '{{ dict(brightness=state_attr(''light.lab_lamp'', ''brightness'') | int(255)) | combine(dict(color_temp_kelvin=state_attr(''light.lab_lamp'',
+          ''color_temp_kelvin'')) if state_attr(''light.lab_lamp'', ''color_mode'') == ''color_temp''
+          else dict(xy_color=state_attr(''light.lab_lamp'', ''xy_color'')) if state_attr(''light.lab_lamp'',
+          ''color_mode'') == ''xy'' else dict(hs_color=state_attr(''light.lab_lamp'', ''hs_color'')) if
+          state_attr(''light.lab_lamp'', ''hs_color'') is not none else {}) | to_json }}'
+automation:
+- id: lab_btn_actions
+  alias: lab btn · presses
+  description: single toggles the lamp, double skips forward 10 seconds on skidsteer, hold turns off the lab, main and
+    bathroom bulbs. The strip and PC displays are unchanged.
+  mode: queued
+  max: 5
+  triggers:
+  - trigger: mqtt
+    topic: zigbee2mqtt/lab_btn
+    value_template: "{{ value_json.action | default('') }}"
+    payload: 'single'
+    id: single
+  - trigger: mqtt
+    topic: zigbee2mqtt/lab_btn
+    value_template: "{{ value_json.action | default('') }}"
+    payload: 'toggle'
+    id: single
+  - trigger: mqtt
+    topic: zigbee2mqtt/lab_btn
+    value_template: "{{ value_json.action | default('') }}"
+    payload: 'double'
+    id: double
+  - trigger: mqtt
+    topic: zigbee2mqtt/lab_btn
+    value_template: "{{ value_json.action | default('') }}"
+    payload: 'on'
+    id: double
+  - trigger: mqtt
+    topic: zigbee2mqtt/lab_btn
+    value_template: "{{ value_json.action | default('') }}"
+    payload: 'hold'
+    id: hold
+  - trigger: mqtt
+    topic: zigbee2mqtt/lab_btn
+    value_template: "{{ value_json.action | default('') }}"
+    payload: 'off'
+    id: hold
+  actions:
+  - choose:
+    - conditions: '{{ trigger.id == ''single'' }}'
+      sequence:
+      - action: script.lab_button_single
+    - conditions: '{{ trigger.id == ''double'' }}'
+      sequence:
+      - action: script.lab_button_double
+    - conditions: '{{ trigger.id == ''hold'' }}'
+      sequence:
+      - action: script.lab_button_bedtime
+input_text:
+  lab_button_saved_light:
+    name: lab button saved light
+    max: 255
+    icon: mdi:palette-outline

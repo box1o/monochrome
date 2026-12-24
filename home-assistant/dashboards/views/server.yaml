@@ -1,0 +1,261 @@
+title: proxmox
+path: server
+subview: true
+type: panel
+cards:
+  - type: custom:pin-lock-card
+    title: proxmox
+    codes: !secret 'mono_server_codes'
+    relock_seconds: 600
+    mask_input: true
+    hint: enter pin
+    max_width: 100%
+    grid_options:
+      columns: 12
+      rows: auto
+    card:
+      type: custom:mono-pc-layout
+      cards:
+        - type: vertical-stack
+          cards:
+            - type: grid
+              columns: 2
+              square: false
+              cards:
+                - type: sensor
+                  entity: sensor.pve_cpu
+                  name: cpu
+                  graph: line
+                  hours_to_show: 12
+                  detail: 1
+                - type: sensor
+                  entity: sensor.pve_ram
+                  name: memory
+                  graph: line
+                  hours_to_show: 12
+                  detail: 1
+            - type: entities
+              title: proxmox
+              show_header_toggle: false
+              entities:
+                - entity: sensor.pve_status
+                  name: host
+                  icon: mdi:server
+                - entity: sensor.pve_running
+                  name: running guests
+                  icon: mdi:view-grid-outline
+                - entity: sensor.pve_guests
+                  name: total guests
+                  icon: mdi:server-outline
+                - entity: sensor.pve_uptime
+                  name: uptime
+                  icon: mdi:clock-outline
+                - entity: sensor.pve_load
+                  name: load · 1 min
+                  icon: mdi:chart-line
+                - entity: sensor.pve_io_wait
+                  name: i/o wait
+                  icon: mdi:timer-sand
+                - entity: sensor.pve_memory
+                  name: memory used
+                  icon: mdi:memory
+                - entity: sensor.pve_available
+                  name: available
+                  icon: mdi:memory
+                - entity: sensor.pve_swap
+                  name: swap used
+                  icon: mdi:swap-horizontal
+            - type: entities
+              title: storage
+              show_header_toggle: false
+              entities:
+                - entity: sensor.pve_local_lvm_used
+                  name: guest disks
+                  icon: mdi:database
+                - entity: sensor.pve_local_lvm_free
+                  name: guest space free
+                  icon: mdi:database-outline
+                - entity: sensor.pve_local_used
+                  name: system disk
+                  icon: mdi:harddisk
+                - entity: sensor.pve_local_free
+                  name: system space free
+                  icon: mdi:harddisk
+            - type: button
+              name: open proxmox
+              icon: mdi:open-in-new
+              icon_height: 24px
+              tap_action:
+                action: url
+                url_path: !secret 'mono_proxmox_url'
+        - type: vertical-stack
+          cards:
+            - type: glance
+              title: core · 100
+              columns: 4
+              entities:
+                - entity: sensor.pve_guest_100
+                  name: status
+                  icon: mdi:power
+                - entity: sensor.pve_guest_100_cpu
+                  name: cpu
+                  icon: mdi:chip
+                - entity: sensor.pve_guest_100_memory
+                  name: ram
+                  icon: mdi:memory
+                - entity: sensor.pve_guest_100_uptime
+                  name: uptime
+                  icon: mdi:clock-outline
+                - entity: sensor.pve_guest_100_netin
+                  name: received
+                  icon: mdi:download
+                - entity: sensor.pve_guest_100_netout
+                  name: sent
+                  icon: mdi:upload
+                - entity: sensor.pve_guest_100_diskread
+                  name: read
+                  icon: mdi:harddisk
+                - entity: sensor.pve_guest_100_diskwrite
+                  name: written
+                  icon: mdi:harddisk
+            - type: glance
+              title: coolify · 110
+              columns: 4
+              entities:
+                - entity: sensor.pve_guest_110
+                  name: status
+                  icon: mdi:power
+                - entity: sensor.pve_guest_110_cpu
+                  name: cpu
+                  icon: mdi:chip
+                - entity: sensor.pve_guest_110_memory
+                  name: ram
+                  icon: mdi:memory
+                - entity: sensor.pve_guest_110_uptime
+                  name: uptime
+                  icon: mdi:clock-outline
+                - entity: sensor.pve_guest_110_netin
+                  name: received
+                  icon: mdi:download
+                - entity: sensor.pve_guest_110_netout
+                  name: sent
+                  icon: mdi:upload
+                - entity: sensor.pve_guest_110_diskread
+                  name: read
+                  icon: mdi:harddisk
+                - entity: sensor.pve_guest_110_diskwrite
+                  name: written
+                  icon: mdi:harddisk
+            - type: glance
+              title: media · 120
+              columns: 4
+              entities:
+                - entity: sensor.pve_guest_120
+                  name: status
+                  icon: mdi:power
+                - entity: sensor.pve_guest_120_cpu
+                  name: cpu
+                  icon: mdi:chip
+                - entity: sensor.pve_guest_120_memory
+                  name: ram
+                  icon: mdi:memory
+                - entity: sensor.pve_guest_120_uptime
+                  name: uptime
+                  icon: mdi:clock-outline
+                - entity: sensor.pve_guest_120_netin
+                  name: received
+                  icon: mdi:download
+                - entity: sensor.pve_guest_120_netout
+                  name: sent
+                  icon: mdi:upload
+                - entity: sensor.pve_guest_120_diskread
+                  name: read
+                  icon: mdi:harddisk
+                - entity: sensor.pve_guest_120_diskwrite
+                  name: written
+                  icon: mdi:harddisk
+            - type: glance
+              title: agents · 130
+              columns: 4
+              entities:
+                - entity: sensor.pve_guest_130
+                  name: status
+                  icon: mdi:power
+                - entity: sensor.pve_guest_130_cpu
+                  name: cpu
+                  icon: mdi:chip
+                - entity: sensor.pve_guest_130_memory
+                  name: ram
+                  icon: mdi:memory
+                - entity: sensor.pve_guest_130_uptime
+                  name: uptime
+                  icon: mdi:clock-outline
+                - entity: sensor.pve_guest_130_netin
+                  name: received
+                  icon: mdi:download
+                - entity: sensor.pve_guest_130_netout
+                  name: sent
+                  icon: mdi:upload
+                - entity: sensor.pve_guest_130_diskread
+                  name: read
+                  icon: mdi:harddisk
+                - entity: sensor.pve_guest_130_diskwrite
+                  name: written
+                  icon: mdi:harddisk
+            - type: glance
+              title: home assistant · 140
+              columns: 4
+              entities:
+                - entity: sensor.pve_guest_140
+                  name: status
+                  icon: mdi:power
+                - entity: sensor.pve_guest_140_cpu
+                  name: cpu
+                  icon: mdi:chip
+                - entity: sensor.pve_guest_140_memory
+                  name: ram
+                  icon: mdi:memory
+                - entity: sensor.pve_guest_140_uptime
+                  name: uptime
+                  icon: mdi:clock-outline
+                - entity: sensor.pve_guest_140_netin
+                  name: received
+                  icon: mdi:download
+                - entity: sensor.pve_guest_140_netout
+                  name: sent
+                  icon: mdi:upload
+                - entity: sensor.pve_guest_140_diskread
+                  name: read
+                  icon: mdi:harddisk
+                - entity: sensor.pve_guest_140_diskwrite
+                  name: written
+                  icon: mdi:harddisk
+            - type: glance
+              title: mqtt · 150
+              columns: 4
+              entities:
+                - entity: sensor.pve_guest_150
+                  name: status
+                  icon: mdi:power
+                - entity: sensor.pve_guest_150_cpu
+                  name: cpu
+                  icon: mdi:chip
+                - entity: sensor.pve_guest_150_memory
+                  name: ram
+                  icon: mdi:memory
+                - entity: sensor.pve_guest_150_uptime
+                  name: uptime
+                  icon: mdi:clock-outline
+                - entity: sensor.pve_guest_150_netin
+                  name: received
+                  icon: mdi:download
+                - entity: sensor.pve_guest_150_netout
+                  name: sent
+                  icon: mdi:upload
+                - entity: sensor.pve_guest_150_diskread
+                  name: read
+                  icon: mdi:harddisk
+                - entity: sensor.pve_guest_150_diskwrite
+                  name: written
+                  icon: mdi:harddisk
+theme: Mono

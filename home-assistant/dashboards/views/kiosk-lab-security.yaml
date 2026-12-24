@@ -1,0 +1,32 @@
+title: security
+path: lab-security
+subview: true
+type: panel
+cards:
+  - type: custom:pin-lock-card
+    title: security
+    codes: !secret 'mono_security_codes'
+    relock_seconds: 600
+    mask_input: true
+    hint: enter security pin
+    max_width: 100%
+    card:
+      type: vertical-stack
+      cards:
+        - type: heading
+          heading: cameras
+          icon: mdi:cctv
+        - type: picture-entity
+          entity: camera.lab_security
+          name: lab camera
+          camera_view: live
+          show_state: false
+          tap_action:
+            action: more-info
+        - type: button
+          name: recordings
+          icon: mdi:video-box
+          tap_action:
+            action: navigate
+            navigation_path: /dashboard-kiosk/recordings
+theme: Mono

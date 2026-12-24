@@ -1,0 +1,53 @@
+title: water heater
+path: shared-socket
+subview: true
+type: sections
+max_columns: 1
+sections:
+  - type: grid
+    cards:
+      - type: custom:mono-water-heater
+        grid_options:
+          columns: 12
+          rows: auto
+      - type: entities
+        title: water heater
+        show_header_toggle: false
+        entities:
+          - entity: switch.shared_socket
+            name: water heater
+            icon: mdi:water-boiler
+          - entity: input_boolean.water_heater_timer_mode
+            name: timer mode
+          - entity: input_number.water_heater_minutes
+            name: turn off after
+          - type: section
+            label: usage
+          - entity: sensor.socket_socket_power
+            name: power
+          - entity: sensor.socket_socket_current
+            name: current
+          - entity: sensor.socket_socket_voltage
+            name: voltage
+          - entity: sensor.shared_socket_energy
+            name: energy since setup (estimated)
+          - type: section
+            label: settings
+          - entity: number.shared_socket_countdown
+            name: countdown (seconds)
+          - entity: select.shared_socket_power_on_behavior
+            name: power-on behavior
+          - entity: select.shared_socket_indicator_mode
+            name: indicator mode
+          - entity: switch.shared_socket_child_lock
+            name: child lock
+          - type: section
+            label: diagnostics
+          - entity: sensor.shared_socket_fault_code
+            name: fault code (0 = clear)
+      - type: history-graph
+        title: power · 24 hours
+        hours_to_show: 24
+        entities:
+          - sensor.socket_socket_power
+theme: Mono

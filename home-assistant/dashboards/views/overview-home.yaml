@@ -1,0 +1,379 @@
+title: home
+path: home
+type: sections
+max_columns: 3
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: home
+        icon: mdi:home-outline
+        heading_style: title
+      - type: clock
+        clock_style: digital
+        clock_size: medium
+        time_format: '24'
+        show_seconds: false
+        no_background: true
+        date_format:
+          - weekday-long
+          - day-numeric
+          - month-short
+        grid_options:
+          columns: 12
+          rows: 2
+      - type: tile
+        entity: input_select.room
+        name: room
+        icon: mdi:home-outline
+        hide_state: true
+        vertical: false
+        features:
+          - type: select-options
+        features_position: inline
+      - type: custom:mushroom-template-card
+        primary: phone
+        secondary: '{{ states(''sensor.phone_battery_level'') }}% · {{ states(''sensor.phone_battery_state'') }}'
+        icon: mdi:cellphone
+        entity: sensor.phone_battery_level
+        tap_action:
+          action: navigate
+          navigation_path: '#phone-phone'
+        grid_options:
+          columns: 12
+          rows: 1
+      - type: custom:bubble-card
+        card_type: pop-up
+        hash: '#phone-phone'
+        name: phone
+        icon: mdi:cellphone
+        popup_style: home-assistant
+        popup_mode: adaptive-dialog
+        cards:
+          - type: entities
+            show_header_toggle: false
+            entities:
+              - entity: sensor.phone_battery_level
+                name: battery
+              - entity: sensor.phone_battery_state
+                name: charging state
+              - entity: sensor.phone_charger_type
+                name: charger
+              - entity: automation.phone_battery_below_35
+                name: low battery reminder
+          - type: custom:mini-graph-card
+            name: battery history
+            entities:
+              - sensor.phone_battery_level
+            hours_to_show: 24
+            height: 45
+            show:
+              fill: false
+      - type: heading
+        heading: main
+        heading_style: subtitle
+      - square: false
+        type: grid
+        columns: 3
+        grid_options:
+          columns: 12
+          rows: auto
+        cards:
+          - type: tile
+            entity: light.main_lamp
+            tap_action:
+              action: more-info
+            icon_tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: tile
+            entity: light.lab_lamp
+            tap_action:
+              action: more-info
+            icon_tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: tile
+            entity: light.bathroom_lamp
+            tap_action:
+              action: more-info
+            icon_tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+            name: bathroom
+            icon: mdi:lightbulb
+          - type: tile
+            entity: switch.lab_chargers
+            tap_action:
+              action: more-info
+            icon_tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: input_select.room
+            state: kitchen
+        card:
+          type: area
+          area: kitchen
+          display_type: compact
+          name: kitchen
+          show_camera: false
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: input_select.room
+            state: corridor
+        card:
+          type: area
+          area: corridor
+          display_type: compact
+          name: corridor
+          show_camera: false
+  - type: grid
+    cards:
+      - forecast_type: daily
+        show_current: true
+        show_details: true
+        show_forecast: true
+        size: small
+        animated: true
+        background: panel
+        theme: ha
+        type: custom:swiss-meteo-sky-card
+        entity: weather.home
+        name: weather
+        columns: 6
+        show_warnings: false
+      - type: custom:bubble-card
+        card_type: pop-up
+        hash: '#weather-details'
+        name: weather
+        icon: mdi:weather-partly-cloudy
+        popup_style: home-assistant
+        popup_mode: adaptive-dialog
+        cards:
+          - type: custom:mini-graph-card
+            name: outdoor temperature
+            icon: mdi:thermometer
+            entities:
+              - entity: weather.home
+                attribute: temperature
+                name: weather
+            unit: °C
+            hours_to_show: 24
+            points_per_hour: 1
+            height: 45
+            line_width: 2
+            show:
+              fill: false
+              labels: false
+              legend: false
+          - type: custom:mushroom-template-card
+            primary: outdoor conditions
+            secondary: '{{ state_attr(''weather.home'', ''humidity'') }}% humidity · {{ state_attr(''weather.home'',
+              ''wind_speed'') }} km/h wind'
+            icon: mdi:weather-windy
+            entity: weather.home
+            tap_action:
+              action: more-info
+          - type: custom:mini-graph-card
+            name: humidity
+            icon: mdi:water-percent
+            entities:
+              - entity: weather.home
+                attribute: humidity
+            unit: '%'
+            hours_to_show: 24
+            height: 45
+            show:
+              fill: false
+          - type: custom:mini-graph-card
+            name: wind
+            icon: mdi:weather-windy
+            entities:
+              - entity: weather.home
+                attribute: wind_speed
+            unit: km/h
+            hours_to_show: 24
+            height: 45
+            show:
+              fill: false
+      - type: custom:mono-calendar-launcher
+        path: /dashboard-overview/calendar
+        grid_options:
+          columns: 6
+          rows: 1
+      - type: tile
+        entity: camera.lab_security
+        name: security
+        icon: mdi:shield-outline
+        color: green
+        grid_options:
+          columns: 6
+          rows: 1
+        tap_action:
+          action: navigate
+          navigation_path: /dashboard-overview/lab-security
+        icon_tap_action:
+          action: navigate
+          navigation_path: /dashboard-overview/lab-security
+        hold_action:
+          action: navigate
+          navigation_path: /dashboard-overview/lab-security
+        hide_state: true
+      - type: tile
+        entity: sensor.skidsteer_pc
+        name: lab pc
+        icon: mdi:desktop-tower-monitor
+        color: blue
+        tap_action:
+          action: navigate
+          navigation_path: /dashboard-overview/lab-pc
+        icon_tap_action:
+          action: navigate
+          navigation_path: /dashboard-overview/lab-pc
+        grid_options:
+          columns: 6
+          rows: 1
+      - type: tile
+        entity: sensor.pve_status
+        name: proxmox
+        icon: mdi:server-network
+        color: cyan
+        grid_options:
+          columns: 6
+          rows: 1
+        tap_action:
+          action: navigate
+          navigation_path: /dashboard-overview/server
+        icon_tap_action:
+          action: navigate
+          navigation_path: /dashboard-overview/server
+      - type: tile
+        entity: todo.planner
+        name: planner
+        icon: mdi:calendar-check-outline
+        hide_state: true
+        color: teal
+        tap_action:
+          action: navigate
+          navigation_path: /dashboard-overview/planner
+        icon_tap_action:
+          action: navigate
+          navigation_path: /dashboard-overview/planner
+        grid_options:
+          columns: 6
+          rows: 1
+      - type: tile
+        entity: sensor.spending_monthly_expenses
+        name: spending
+        icon: mdi:wallet-outline
+        color: primary
+        grid_options:
+          columns: 6
+          rows: 1
+        tap_action:
+          action: navigate
+          navigation_path: /dashboard-overview/spending
+        icon_tap_action:
+          action: navigate
+          navigation_path: /dashboard-overview/spending
+        visibility:
+          - condition: user
+            users: !secret 'mono_dashboard_users'
+  - type: grid
+    cards:
+      - type: tile
+        entity: input_boolean.main_motion_light
+        name: motion lighting
+        icon: mdi:motion-sensor
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+        color: amber
+    visibility:
+      - condition: state
+        entity: input_select.room
+        state: main
+  - type: grid
+    cards:
+      - type: tile
+        entity: switch.skidsteer_microphone_mute
+        name: mic mute
+        color: red
+        grid_options:
+          columns: 6
+          rows: 1
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+    visibility:
+      - condition: state
+        entity: input_select.room
+        state: lab
+  - visibility:
+      - condition: state
+        entity: input_select.room
+        state: bathroom
+    cards:
+      - type: heading
+        heading: bathroom controls
+        icon: mdi:shower
+      - type: tile
+        entity: light.bathroom_lamp
+        name: lamp
+        icon: mdi:lightbulb
+        tap_action:
+          action: more-info
+        icon_tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        grid_options:
+          columns: 6
+          rows: 1
+      - type: custom:mono-water-heater
+        grid_options:
+          columns: 12
+          rows: auto
+      - type: tile
+        entity: input_boolean.bathroom_motion_light
+        name: motion lighting
+        icon: mdi:motion-sensor
+        grid_options:
+          columns: 6
+          rows: 1
+      - type: tile
+        entity: binary_sensor.movement_presence
+        name: presence
+        icon: mdi:motion-sensor
+        grid_options:
+          columns: 6
+          rows: 1
+    type: grid
+  - type: grid
+    cards:
+      - type: grid
+        columns: 2
+        square: false
+        grid_options:
+          columns: 12
+          rows: 1
+        cards:
+          - type: tile
+            entity: sensor.lab_temp_temperature
+            name: temperature
+            icon: mdi:thermometer
+          - type: tile
+            entity: sensor.lab_temp_humidity
+            name: humidity
+            icon: mdi:water-percent
+theme: Mono

@@ -1,0 +1,14 @@
+title: kiosk
+views:
+  - !include 'views/kiosk-home.yaml'
+  - !include 'views/lab-pc.yaml'
+  - !include 'views/calendar.yaml'
+  - !include 'views/shared-socket.yaml'
+  - !include 'views/kiosk-lab-security.yaml'
+  - !include 'views/recordings.yaml'
+  - !include 'views/server.yaml'
+  - !include 'views/planner.yaml'
+  - !include 'views/kiosk-spending.yaml'
+kiosk_mode:
+  hide_header: true
+  hide_sidebar: true

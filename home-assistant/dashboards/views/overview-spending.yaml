@@ -1,0 +1,45 @@
+title: spending
+path: spending
+subview: true
+type: sections
+max_columns: 2
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: spending
+        icon: mdi:wallet-outline
+      - type: tile
+        entity: sensor.spending_monthly_expenses
+        name: this month
+        icon: mdi:wallet-outline
+        color: primary
+      - type: markdown
+        content: |-
+          {%- set month = now().strftime('%Y%m') -%}
+          {%- set ns = namespace(rows=['| category | spent this month |', '| :-- | --: |']) -%}
+          {%- for label in ['Home','Food','Transport','Utilities','Health','Gym','Shopping','Entertainment','Other'] -%}
+          {%- set e = 'sensor.spending_budget_' ~ label | lower -%}
+          {%- set amount = state_attr(e, 'current_spent') | float(0) if state_attr(e, 'current_month') | string == month else 0 -%}
+          {%- set ns.rows = ns.rows + ['| ' ~ label ~ ' | ' ~ ('%.2f' | format(0 - amount)) ~ ' MDL |'] -%}
+          {%- endfor -%}
+          {{ ns.rows | join('\n') }}
+      - type: entities
+        show_header_toggle: false
+        entities:
+          - entity: sensor.spending_last_sync
+            name: last updated
+          - entity: script.spending_refresh
+            name: refresh
+      - type: button
+        name: open actual budget
+        icon: mdi:open-in-new
+        tap_action:
+          action: url
+          url_path: !secret 'mono_budget_url'
+        grid_options:
+          columns: 12
+          rows: 1
+      - type: markdown
+        content: only recorded expenses are included. manage transactions, reports and budget limits in actual budget.
+theme: Mono

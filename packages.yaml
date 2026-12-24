@@ -1,0 +1,230 @@
+distribution: arch
+
+packages:
+  backup:
+    - age
+    - rclone
+    - gum
+    - jq
+
+  server:
+    - rclone
+    - gum
+    - docker
+    - docker-compose
+    - age
+    - curl
+    - jq
+
+  default:
+    - base-devel
+    - cmake
+    - git
+    - curl
+    - wget
+    - jq
+    - go-yq
+    - openssl
+    - coreutils
+    - findutils
+    - util-linux
+    - tar
+    - unzip
+    - file
+    - xdg-utils
+    - xdg-user-dirs
+    - gum
+    - age
+    - trash-cli
+    - python
+    - libpulse
+    - lua
+    - pciutils
+    - inotify-tools
+    - socat
+    - zsh
+    - bash-completion
+    - starship
+    - kitty
+    - eza
+    - zoxide
+    - bat
+    - fzf
+    - fd
+    - ripgrep
+    - less
+    - tree
+    - tmux
+    - btop
+    - fastfetch
+    - neovim
+    - hyprland
+    - ly
+    - quickshell
+    - ninja
+    - qt6-webengine
+    - qt6-shadertools
+    - hyprpaper
+    - hypridle
+    - hyprlock
+    - hyprpolkitagent
+    - hyprsunset
+    - hyprcursor
+    - hyprland-qt-support
+    - adw-gtk-theme
+    - hyprpicker
+    - xdg-desktop-portal
+    - xdg-desktop-portal-hyprland
+    - xdg-desktop-portal-gtk
+    - qt5ct
+    - ttf-jetbrains-mono-nerd
+    - ttc-iosevka
+    - adwaita-fonts
+    - qt6-serialport
+    - qt6-declarative
+    - qt6-multimedia
+    - qt6-wayland
+    - qt6-svg
+    - qt6-imageformats
+    - networkmanager
+    - network-manager-applet
+    - bluez
+    - bluez-utils
+    - blueman
+    - pipewire
+    - pipewire-alsa
+    - pipewire-pulse
+    - pipewire-jack
+    - wireplumber
+    - pavucontrol
+    - pamixer
+    - playerctl
+    - cava
+    - brightnessctl
+    - power-profiles-daemon
+    - upower
+    - ddcutil
+    - efibootmgr
+    - udisks2
+    - udiskie
+    - gvfs
+    - gvfs-mtp
+    - gvfs-gphoto2
+    - wl-clipboard
+    - cliphist
+    - grim
+    - wf-recorder
+    - imagemagick
+    - slurp
+    - swappy
+    - libnotify
+    - gnome-keyring
+    - seahorse
+    - ttf-jetbrains-mono-nerd
+    - ttc-iosevka
+    - noto-fonts
+    - noto-fonts-cjk
+    - noto-fonts-emoji
+    - noto-fonts-extra
+    - papirus-icon-theme
+    - firefox
+    - discord
+    - nautilus
+    - mousepad
+    - loupe
+    - zathura
+    - vlc
+    - file-roller
+
+  development:
+    - clang
+    - llvm
+    - lldb
+    - gdb
+    - valgrind
+    - ninja
+    - ccache
+    - bear
+    - pkgconf
+    - tree-sitter
+    - luarocks
+    - shellcheck
+    - shfmt
+    - python-pip
+    - python-pipx
+    - nodejs
+    - npm
+    - rust
+    - go
+    - jdk17-openjdk
+    - gradle
+    - dotnet-sdk
+    - github-cli
+    - lazygit
+    - azure-cli
+    - docker
+    - docker-buildx
+    - docker-compose
+    - android-tools
+    - android-udev
+    - scrcpy
+
+  nvidia-development:
+    - cuda
+    - cudnn
+
+  hardware-amd-cpu:
+    - amd-ucode
+
+  hardware-intel-cpu:
+    - intel-ucode
+
+  hardware-amd-gpu:
+    - mesa
+    - vulkan-radeon
+
+  hardware-intel-gpu:
+    - mesa
+    - vulkan-intel
+    - intel-media-driver
+
+  hardware-nvidia:
+    - nvidia-open
+    - nvidia-utils
+    - egl-wayland
+    - libva-nvidia-driver
+
+  hardware-nvidia-dkms:
+    - nvidia-open-dkms
+    - nvidia-utils
+    - egl-wayland
+    - libva-nvidia-driver
+
+  optional:
+    - chromium
+    - bitwarden
+    - telegram-desktop
+    - gnome-calculator
+    - gnome-disk-utility
+    - gparted
+    - baobab
+    - mission-center
+    - freerdp
+    - tailscale
+    - cups
+    - cups-pdf
+    - system-config-printer
+
+  aur:
+    - spotify
+    - spicetify-cli
+    - candy-icons-git
+    - galaxybudsclient-bin
+    - hyprqt6engine
+    - android-studio
+    - bibata-cursor-theme-bin
+    - localsend
+    - mpvpaper
+    - postman-bin
+    - teams-for-linux
+    - zen-browser-bin

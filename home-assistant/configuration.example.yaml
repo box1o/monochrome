@@ -1,0 +1,21 @@
+# Merge these keys into the existing configuration. Keep existing includes.
+homeassistant:
+  packages: !include_dir_named packages
+
+frontend:
+  themes: !include_dir_merge_named themes
+
+lovelace:
+  dashboards:
+    dashboard-overview:
+      mode: yaml
+      title: overview
+      icon: mdi:view-dashboard
+      show_in_sidebar: true
+      filename: dashboards/overview.yaml
+    dashboard-kiosk:
+      mode: yaml
+      title: kiosk
+      icon: mdi:tablet
+      show_in_sidebar: true
+      filename: dashboards/kiosk.yaml
